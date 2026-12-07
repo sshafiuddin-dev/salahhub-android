@@ -38,10 +38,10 @@ class AlarmPlanTest {
     }
 
     @Test fun aClockChangeKeepsTheWallClockTime() {
-        // US clocks go forward overnight into 2027-03-14: on the wall Fajr moves a minute or two, so in real time it comes ~23 h later
+        // US clocks go forward overnight into 2027-03-14: Fajr reads 5:01 then 5:59 on the wall, 2 minutes earlier in real time.
+        // The moments are what the web app's own PrayTimes.js and wallMs() give (ISNA, Fajr tuned +2, South Brunswick).
         val fajr = AlarmPlan.alerts(plan(from = "2027-03-13"), ms(2027, 3, 1, 0, 0), carryDays = 2).filter { it.text == "Time for Fajr." }
-        val gapMin = (fajr[1].at - fajr[0].at) / 60_000
-        assertTrue("gap $gapMin min", gapMin in 23 * 60 - 5..23 * 60)
+        assertEquals(listOf(1804932060000L, 1805018340000L), fajr.map { it.at })
     }
 
     @Test fun anUnknownSoundIsAMessageOnly() {
