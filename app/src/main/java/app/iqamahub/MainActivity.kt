@@ -14,6 +14,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.window.OnBackInvokedDispatcher
 import android.webkit.GeolocationPermissions
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -82,6 +83,10 @@ class MainActivity : Activity() {
         root.addView(offline, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         setContentView(root)
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { handleBack() }
+        }
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl(UrlPolicy.HOME)
@@ -215,14 +220,19 @@ class MainActivity : Activity() {
         pendingGeoOrigin = null
     }
 
-    @Deprecated("Back is handled here so the web app's own history steps (windows, sheets) close first")
-    override fun onBackPressed() {
+    // Android 13+ delivers Back (gesture or button) to this callback only; older versions still call onBackPressed.
+    // Both do the same: close fullscreen, then go back in the web app's history, then leave the app.
+    private fun handleBack() {
         when {
             customView != null -> web.webChromeClient?.onHideCustomView()
             web.visibility == View.VISIBLE && web.canGoBack() -> web.goBack()
-            else -> @Suppress("DEPRECATION") super.onBackPressed()
+            else -> finish()
         }
     }
+
+    @SuppressLint("GestureBackNavigation") // the callback registered in onCreate covers Android 13+
+    @Deprecated("Used below Android 13 only")
+    override fun onBackPressed() = handleBack()
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
