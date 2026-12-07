@@ -1,0 +1,297 @@
+package app.iqamahub
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.LayerDrawable
+import android.os.Handler
+import android.os.Looper
+import android.net.ConnectivityManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.window.OnBackInvokedDispatcher
+import android.webkit.GeolocationPermissions
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/**
+ * Phase 1 shell: the IqamaHub web app in a WebView, locked to https://iqamahub.app.
+ * Same activity serves phone, tablet and Android TV (the manifest has both launcher entries).
+ */
+class MainActivity : Activity() {
+    private lateinit var root: FrameLayout
+    private lateinit var web: WebView
+    private lateinit var offline: LinearLayout
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+    private var pendingGeoOrigin: String? = null
+    private var pendingGeoCallback: GeolocationPermissions.Callback? = null
+    private var mainFrameFailed = false
+    private var insetTop = 0
+    private var topColor = 0
+    private var bottomColor = 0
+    private val handler = Handler(Looper.getMainLooper())
+
+    // The strips under the status bar and above the navigation bar take the colors the web page reports, so the app
+    // looks like one surface by day, at night and under the live sky. The page keeps <meta theme-color> up to date.
+    private val pollColors = object : Runnable {
+        override fun run() {
+            if (customView == null && web.visibility == View.VISIBLE) {
+                web.evaluateJavascript(
+                    "(function(){var m=document.querySelector('meta[name=\"theme-color\"]');" +
+                        "return (m?m.content:'')+'|'+getComputedStyle(document.body).backgroundColor})()"
+                ) { raw ->
+                    val parts = raw.trim('"').split('|')
+                    val top = CssColor.parse(parts.getOrNull(0))
+                    val bottom = CssColor.parse(parts.getOrNull(1)) ?: top
+                    if (top != null && bottom != null) paintBars(top, bottom)
+                }
+            }
+            handler.postDelayed(this, 2000)
+        }
+    }
+
+    private fun paintBars(top: Int, bottom: Int) {
+        topColor = top; bottomColor = bottom
+        root.background = LayerDrawable(arrayOf(ColorDrawable(bottom), ColorDrawable(top))).apply {
+            setLayerGravity(1, Gravity.TOP)
+            setLayerHeight(1, insetTop)
+        }
+        val light = CssColor.isLight(top)
+        if (Build.VERSION.SDK_INT >= 30) {
+            val m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (light) m else 0, m)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (light) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.paper)) }
+        // Edge-to-edge is forced on Android 15+: keep the page out from under the bars and the camera cut-out.
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insetTop = bars.top
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                insetTop = insets.systemWindowInsetTop
+            }
+            if (topColor != 0) paintBars(topColor, bottomColor)
+            insets
+        }
+
+        web = WebView(this).apply {
+            setBackgroundColor(getColor(R.color.paper))
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                databaseEnabled = true
+                cacheMode = WebSettings.LOAD_DEFAULT
+                mediaPlaybackRequiresUserGesture = false
+                allowFileAccess = false
+                allowContentAccess = false
+                setSupportMultipleWindows(false)
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                setGeolocationEnabled(true)
+            }
+            webViewClient = Client()
+            webChromeClient = Chrome()
+            isFocusable = true
+            isFocusableInTouchMode = true
+        }
+        root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        offline = buildOfflineView().also { it.visibility = View.GONE }
+        root.addView(offline, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        setContentView(root)
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { handleBack() }
+        }
+
+        if (savedInstanceState != null) web.restoreState(savedInstanceState)
+        else web.loadUrl(UrlPolicy.HOME)
+    }
+
+    private fun buildOfflineView(): LinearLayout {
+        val pad = (24 * resources.displayMetrics.density).toInt()
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(pad, pad, pad, pad)
+            setBackgroundColor(getColor(R.color.paper))
+            addView(TextView(context).apply {
+                text = getString(R.string.offline_title)
+                textSize = 24f
+                setTextColor(getColor(R.color.ink))
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(context).apply {
+                text = getString(R.string.offline_body)
+                textSize = 16f
+                setTextColor(getColor(R.color.ink))
+                gravity = Gravity.CENTER
+                setPadding(0, pad / 2, 0, pad)
+            })
+            // A real Button, so a TV remote can focus it and press OK.
+            addView(Button(context).apply {
+                text = getString(R.string.retry)
+                isFocusable = true
+                tag = "retry"
+                setOnClickListener { retry() }
+                post { requestFocus() }
+            })
+        }
+    }
+
+    private fun retry() {
+        mainFrameFailed = false
+        offline.visibility = View.GONE
+        web.visibility = View.VISIBLE
+        if (web.url.isNullOrEmpty() || web.url == "about:blank") web.loadUrl(UrlPolicy.HOME) else web.reload()
+    }
+
+    private fun isOnline(): Boolean {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        return cm.activeNetwork != null
+    }
+
+    private inner class Client : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            return when (UrlPolicy.decide(request.url.toString())) {
+                UrlPolicy.Decision.INTERNAL -> false
+                UrlPolicy.Decision.EXTERNAL -> { openExternally(request.url); true }
+                UrlPolicy.Decision.BLOCKED -> true
+            }
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) {
+                mainFrameFailed = true
+                // The web app's service worker serves its own offline copy once it has run once, so this screen
+                // only appears when there is nothing cached yet (first launch with no connection).
+                web.visibility = View.GONE
+                offline.visibility = View.VISIBLE
+                offline.findViewWithTag<View>("retry")?.requestFocus()
+            }
+        }
+
+        override fun onPageFinished(view: WebView, url: String?) {
+            if (!mainFrameFailed) { offline.visibility = View.GONE; web.visibility = View.VISIBLE }
+        }
+    }
+
+    private fun openExternally(uri: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+        } catch (_: Exception) { /* no app can open it: ignore */ }
+    }
+
+    private inner class Chrome : WebChromeClient() {
+        override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback) {
+            if (!UrlPolicy.isAppOrigin(origin)) { callback.invoke(origin, false, false); return }
+            val granted = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (granted) { callback.invoke(origin, true, false); return }
+            pendingGeoOrigin = origin
+            pendingGeoCallback = callback
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), REQ_LOCATION)
+        }
+
+        // Element fullscreen (the web app's "Full screen" button) arrives here.
+        override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+            if (customView != null) { callback.onCustomViewHidden(); return }
+            customView = view
+            customViewCallback = callback
+            root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            web.visibility = View.GONE
+            hideSystemBars(true)
+        }
+
+        override fun onHideCustomView() {
+            val v = customView ?: return
+            root.removeView(v)
+            customView = null
+            customViewCallback?.onCustomViewHidden()
+            customViewCallback = null
+            web.visibility = View.VISIBLE
+            hideSystemBars(false)
+        }
+    }
+
+    private fun hideSystemBars(hide: Boolean) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.let {
+                if (hide) it.hide(WindowInsets.Type.systemBars()) else it.show(WindowInsets.Type.systemBars())
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (hide)
+                View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            else View.SYSTEM_UI_FLAG_VISIBLE
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_LOCATION) return
+        val ok = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+        pendingGeoCallback?.invoke(pendingGeoOrigin, ok, false)
+        pendingGeoCallback = null
+        pendingGeoOrigin = null
+    }
+
+    // Android 13+ delivers Back (gesture or button) to this callback only; older versions still call onBackPressed.
+    // Both do the same: close fullscreen, then go back in the web app's history, then leave the app.
+    private fun handleBack() {
+        when {
+            customView != null -> web.webChromeClient?.onHideCustomView()
+            web.visibility == View.VISIBLE && web.canGoBack() -> web.goBack()
+            else -> finish()
+        }
+    }
+
+    @SuppressLint("GestureBackNavigation") // the callback registered in onCreate covers Android 13+
+    @Deprecated("Used below Android 13 only")
+    override fun onBackPressed() = handleBack()
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        web.saveState(outState)
+    }
+
+    override fun onResume() { super.onResume(); web.onResume(); handler.post(pollColors) }
+    override fun onPause() { handler.removeCallbacks(pollColors); web.onPause(); super.onPause() }
+
+    override fun onDestroy() {
+        root.removeAllViews()
+        web.destroy()
+        super.onDestroy()
+    }
+
+    private companion object { const val REQ_LOCATION = 1 }
+}
