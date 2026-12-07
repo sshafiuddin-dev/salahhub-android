@@ -32,6 +32,17 @@ android {
         }
     }
 
+    // Every debug build is signed with this fixed, public test key so a new build installs over the last one.
+    // (Without it each CI run invents a new key and Android refuses the update.) The release key is separate and secret.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
