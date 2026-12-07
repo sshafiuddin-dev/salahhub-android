@@ -5,7 +5,10 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.LayerDrawable
+import android.os.Handler
+import android.os.Looper
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
@@ -40,6 +43,45 @@ class MainActivity : Activity() {
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
     private var mainFrameFailed = false
+    private var insetTop = 0
+    private var topColor = 0
+    private var bottomColor = 0
+    private val handler = Handler(Looper.getMainLooper())
+
+    // The strips under the status bar and above the navigation bar take the colors the web page reports, so the app
+    // looks like one surface by day, at night and under the live sky. The page keeps <meta theme-color> up to date.
+    private val pollColors = object : Runnable {
+        override fun run() {
+            if (customView == null && web.visibility == View.VISIBLE) {
+                web.evaluateJavascript(
+                    "(function(){var m=document.querySelector('meta[name=\"theme-color\"]');" +
+                        "return (m?m.content:'')+'|'+getComputedStyle(document.body).backgroundColor})()"
+                ) { raw ->
+                    val parts = raw.trim('"').split('|')
+                    val top = CssColor.parse(parts.getOrNull(0))
+                    val bottom = CssColor.parse(parts.getOrNull(1)) ?: top
+                    if (top != null && bottom != null) paintBars(top, bottom)
+                }
+            }
+            handler.postDelayed(this, 2000)
+        }
+    }
+
+    private fun paintBars(top: Int, bottom: Int) {
+        topColor = top; bottomColor = bottom
+        root.background = LayerDrawable(arrayOf(ColorDrawable(bottom), ColorDrawable(top))).apply {
+            setLayerGravity(1, Gravity.TOP)
+            setLayerHeight(1, insetTop)
+        }
+        val light = CssColor.isLight(top)
+        if (Build.VERSION.SDK_INT >= 30) {
+            val m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (light) m else 0, m)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (light) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,10 +93,13 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 30) {
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insetTop = bars.top
             } else {
                 @Suppress("DEPRECATION")
                 v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                insetTop = insets.systemWindowInsetTop
             }
+            if (topColor != 0) paintBars(topColor, bottomColor)
             insets
         }
 
@@ -239,8 +284,8 @@ class MainActivity : Activity() {
         web.saveState(outState)
     }
 
-    override fun onResume() { super.onResume(); web.onResume() }
-    override fun onPause() { web.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); web.onResume(); handler.post(pollColors) }
+    override fun onPause() { handler.removeCallbacks(pollColors); web.onPause(); super.onPause() }
 
     override fun onDestroy() {
         root.removeAllViews()
