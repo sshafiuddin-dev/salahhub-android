@@ -40,8 +40,8 @@ class AdhanService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val sound = intent?.getStringExtra(SOUND)
         // every start must go to the foreground at once, even one that will only stop
-        startForeground(2, notification(intent?.getStringExtra(TEXT) ?: ""),
-            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+        val n = notification(intent?.getStringExtra(TEXT) ?: "")
+        if (Build.VERSION.SDK_INT >= 29) startForeground(2, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(2, n)
         when {
             intent?.action == STOP || sound == null || sound !in AlarmPlan.SOUNDS -> finish()
             player != null && sound in SHORT -> Unit // a recording is playing: leave it
