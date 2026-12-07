@@ -4,4 +4,6 @@
     <string name="offline_title">No connection</string>
     <string name="offline_body">IqamaHub needs the internet the first time it opens. Connect, then try again.</string>
     <string name="retry">Try again</string>
+    <string name="channel_alerts">Adhan and alerts</string>
+    <string name="stop">Stop</string>
 </resources>

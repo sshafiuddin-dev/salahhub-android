@@ -40,4 +40,10 @@ JDK 17, Android SDK 36, Gradle 8.13: `gradle testDebugUnitTest assembleDebug`. (
 
 - `app/src/main/java/app/iqamahub/MainActivity.kt`: the WebView shell (location, fullscreen, Back, offline screen).
 - `app/src/main/java/app/iqamahub/UrlPolicy.kt`: which links stay in the app, open elsewhere, or are blocked. Unit-tested.
+- `app/src/main/java/app/iqamahub/times/`: the prayer-times math, ported from the web app's `lib/PrayTimes.js` and checked against it (`tools/make-golden.mjs`).
+- `app/src/main/java/app/iqamahub/alarms/`: adhan and alert alarms. The page hands over its next 7 days of alerts (`pushAlarms()` in the web app's `app.js`) through `window.IqamaApp`; the app keeps them, rings them with the app closed, and carries on alone with each prayer's adhan and before-adhan alerts for 30 days after that. Iqama alerts need the masjid's times, so they continue once the app is opened again.
 - `.github/workflows/build.yml`: tests, lint, debug APK, signed release on tags. Actions are pinned to commits; Dependabot moves them.
+
+## Sounds
+
+`app/src/main/assets/audio/` holds the web app's own alert sounds, copied unchanged from its `audio/` folder: the adhan recordings bundled with the open-source [Adhan Clock](https://github.com/adhanclock/PWA), and hisnmuslim.com's Bismillah recording (only 5.5 to 6.6 s plays). `beep.wav` is made by `node tools/make-beep.mjs /path/to/salahhub` from the web app's `beepWav()`. See the web app's `CREDITS.md`.

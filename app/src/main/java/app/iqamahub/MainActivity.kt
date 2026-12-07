@@ -19,6 +19,7 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.window.OnBackInvokedDispatcher
 import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -29,6 +30,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import app.iqamahub.alarms.Alarms
 
 /**
  * Phase 1 shell: the IqamaHub web app in a WebView, locked to https://iqamahub.app.
@@ -119,6 +121,7 @@ class MainActivity : Activity() {
             }
             webViewClient = Client()
             webChromeClient = Chrome()
+            addJavascriptInterface(Bridge(), "IqamaApp") // the page hands its alerts over: see Bridge
             isFocusable = true
             isFocusableInTouchMode = true
         }
@@ -128,6 +131,8 @@ class MainActivity : Activity() {
         root.addView(offline, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         setContentView(root)
+
+        Alarms.schedule(this) // set again after an update, in case the system dropped it
 
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { handleBack() }
@@ -265,6 +270,32 @@ class MainActivity : Activity() {
         pendingGeoOrigin = null
     }
 
+    /**
+     * What the page calls as window.IqamaApp. Every page in this WebView sees it, so each call checks, on the UI thread,
+     * that the page showing is iqamahub.app before anything is kept.
+     */
+    private inner class Bridge {
+        @JavascriptInterface
+        fun setAlarms(json: String) {
+            if (json.length > 500_000) return // 7 days of alerts are a few kilobytes
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                Alarms.save(this@MainActivity, json)
+                askNotifications()
+            }
+        }
+    }
+
+    // Android 13+: alerts need the notification permission, asked once, the first time any alert is set
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT < 33 || !Alarms.any(this)) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val p = getSharedPreferences("app", MODE_PRIVATE)
+        if (p.getBoolean("askedNotify", false)) return
+        p.edit().putBoolean("askedNotify", true).apply()
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY)
+    }
+
     // Android 13+ delivers Back (gesture or button) to this callback only; older versions still call onBackPressed.
     // Both do the same: close fullscreen, then go back in the web app's history, then leave the app.
     private fun handleBack() {
@@ -293,5 +324,5 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private companion object { const val REQ_LOCATION = 1 }
+    private companion object { const val REQ_LOCATION = 1; const val REQ_NOTIFY = 2 }
 }

@@ -1,0 +1,101 @@
+package app.iqamahub.alarms
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import app.iqamahub.MainActivity
+import app.iqamahub.R
+
+/**
+ * Keeps one system alarm set for the next alert. When it goes off, every alert due rings (message and sound),
+ * and the alarm moves on to the one after. What to ring comes from the page (see AlarmPlan), saved here so it
+ * works with the app closed, after a restart and after an update.
+ */
+object Alarms {
+    const val CHANNEL = "alerts"
+    private const val PREFS = "alarms"
+    private const val PLAN = "plan"
+    private const val LAST = "last"
+    /** An alert more than this late (the phone was off) is dropped, as on the page. */
+    private const val LATE_MS = 90_000L
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The page's hand-over: keep it and set the alarm for its first alert. */
+    fun save(ctx: Context, json: String) {
+        prefs(ctx).edit().putString(PLAN, json).apply()
+        schedule(ctx)
+    }
+
+    /** Whether the page has asked for any alert at all, to know when to ask for the notification permission. */
+    fun any(ctx: Context): Boolean = next(ctx) != null
+
+    private fun next(ctx: Context): Alert? {
+        val p = prefs(ctx)
+        val after = maxOf(System.currentTimeMillis(), p.getLong(LAST, 0))
+        return AlarmPlan.alerts(p.getString(PLAN, null), after).firstOrNull()
+    }
+
+    /** Sets (or clears) the system alarm for the next alert. */
+    fun schedule(ctx: Context) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        val fire = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, AlarmReceiver::class.java).setAction(AlarmReceiver.FIRE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val a = next(ctx) ?: return am.cancel(fire)
+        // An alarm-clock alarm rings on time even when the phone is idle, and may start the sound service from the background.
+        // It shows the alarm icon in the status bar; the icon opens the app.
+        val show = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        try {
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(a.at, show), fire)
+        } catch (e: SecurityException) {
+            // Android 12 lets the user take exact alarms away (13+ grants USE_EXACT_ALARM): ring a few minutes late rather than never
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, a.at, fire)
+        }
+    }
+
+    /** The alarm went off: ring what is due now, then set the next one. */
+    fun fire(ctx: Context) {
+        val p = prefs(ctx)
+        val now = System.currentTimeMillis()
+        val after = maxOf(now - LATE_MS, p.getLong(LAST, 0))
+        val due = AlarmPlan.alerts(p.getString(PLAN, null), after).filter { it.at <= now + 1_000 }
+        p.edit().putLong(LAST, now + 1_000).apply()
+        if (due.isNotEmpty()) {
+            notify(ctx, due.joinToString("\n") { it.text })
+            // a recording takes over; a short sound only plays when nothing else is (AdhanService decides)
+            val sound = due.firstOrNull { it.sound != null && it.sound !in AdhanService.SHORT }?.sound ?: due.firstNotNullOfOrNull { it.sound }
+            if (sound != null) AdhanService.play(ctx, sound, due.last().text)
+        }
+        schedule(ctx)
+    }
+
+    fun channel(ctx: Context) {
+        val ch = NotificationChannel(CHANNEL, ctx.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(null, null) // the app plays the chosen sound itself; a message-only alert stays silent, as on the page
+        }
+        ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
+    }
+
+    private fun notify(ctx: Context, text: String) {
+        channel(ctx)
+        val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle(ctx.getString(R.string.app_name))
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        try {
+            ctx.getSystemService(NotificationManager::class.java).notify(1, n)
+        } catch (e: SecurityException) {
+            // no notification permission: the sound still plays
+        }
+    }
+}
