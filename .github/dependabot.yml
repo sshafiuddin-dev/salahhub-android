@@ -1,0 +1,11 @@
+# Opens a pull request when a pinned GitHub Action or a Gradle dependency has a new release.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly

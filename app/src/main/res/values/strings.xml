@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IqamaHub</string>
+    <string name="offline_title">No connection</string>
+    <string name="offline_body">IqamaHub needs the internet the first time it opens. Connect, then try again.</string>
+    <string name="retry">Try again</string>
+</resources>

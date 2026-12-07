@@ -1,0 +1,242 @@
+package app.iqamahub
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.webkit.GeolocationPermissions
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/**
+ * Phase 1 shell: the IqamaHub web app in a WebView, locked to https://iqamahub.app.
+ * Same activity serves phone, tablet and Android TV (the manifest has both launcher entries).
+ */
+class MainActivity : Activity() {
+    private lateinit var root: FrameLayout
+    private lateinit var web: WebView
+    private lateinit var offline: LinearLayout
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+    private var pendingGeoOrigin: String? = null
+    private var pendingGeoCallback: GeolocationPermissions.Callback? = null
+    private var mainFrameFailed = false
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.paper)) }
+        // Edge-to-edge is forced on Android 15+: keep the page out from under the bars and the camera cut-out.
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            }
+            insets
+        }
+
+        web = WebView(this).apply {
+            setBackgroundColor(getColor(R.color.paper))
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                databaseEnabled = true
+                cacheMode = WebSettings.LOAD_DEFAULT
+                mediaPlaybackRequiresUserGesture = false
+                allowFileAccess = false
+                allowContentAccess = false
+                setSupportMultipleWindows(false)
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                setGeolocationEnabled(true)
+            }
+            webViewClient = Client()
+            webChromeClient = Chrome()
+            isFocusable = true
+            isFocusableInTouchMode = true
+        }
+        root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        offline = buildOfflineView().also { it.visibility = View.GONE }
+        root.addView(offline, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        setContentView(root)
+
+        if (savedInstanceState != null) web.restoreState(savedInstanceState)
+        else web.loadUrl(UrlPolicy.HOME)
+    }
+
+    private fun buildOfflineView(): LinearLayout {
+        val pad = (24 * resources.displayMetrics.density).toInt()
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(pad, pad, pad, pad)
+            setBackgroundColor(getColor(R.color.paper))
+            addView(TextView(context).apply {
+                text = getString(R.string.offline_title)
+                textSize = 24f
+                setTextColor(getColor(R.color.ink))
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(context).apply {
+                text = getString(R.string.offline_body)
+                textSize = 16f
+                setTextColor(getColor(R.color.ink))
+                gravity = Gravity.CENTER
+                setPadding(0, pad / 2, 0, pad)
+            })
+            // A real Button, so a TV remote can focus it and press OK.
+            addView(Button(context).apply {
+                text = getString(R.string.retry)
+                isFocusable = true
+                tag = "retry"
+                setOnClickListener { retry() }
+                post { requestFocus() }
+            })
+        }
+    }
+
+    private fun retry() {
+        mainFrameFailed = false
+        offline.visibility = View.GONE
+        web.visibility = View.VISIBLE
+        if (web.url.isNullOrEmpty() || web.url == "about:blank") web.loadUrl(UrlPolicy.HOME) else web.reload()
+    }
+
+    private fun isOnline(): Boolean {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        return cm.activeNetwork != null
+    }
+
+    private inner class Client : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            return when (UrlPolicy.decide(request.url.toString())) {
+                UrlPolicy.Decision.INTERNAL -> false
+                UrlPolicy.Decision.EXTERNAL -> { openExternally(request.url); true }
+                UrlPolicy.Decision.BLOCKED -> true
+            }
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) {
+                mainFrameFailed = true
+                // The web app's service worker serves its own offline copy once it has run once, so this screen
+                // only appears when there is nothing cached yet (first launch with no connection).
+                web.visibility = View.GONE
+                offline.visibility = View.VISIBLE
+                offline.findViewWithTag<View>("retry")?.requestFocus()
+            }
+        }
+
+        override fun onPageFinished(view: WebView, url: String?) {
+            if (!mainFrameFailed) { offline.visibility = View.GONE; web.visibility = View.VISIBLE }
+        }
+    }
+
+    private fun openExternally(uri: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+        } catch (_: Exception) { /* no app can open it: ignore */ }
+    }
+
+    private inner class Chrome : WebChromeClient() {
+        override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback) {
+            if (!UrlPolicy.isAppOrigin(origin)) { callback.invoke(origin, false, false); return }
+            val granted = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (granted) { callback.invoke(origin, true, false); return }
+            pendingGeoOrigin = origin
+            pendingGeoCallback = callback
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), REQ_LOCATION)
+        }
+
+        // Element fullscreen (the web app's "Full screen" button) arrives here.
+        override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+            if (customView != null) { callback.onCustomViewHidden(); return }
+            customView = view
+            customViewCallback = callback
+            root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            web.visibility = View.GONE
+            hideSystemBars(true)
+        }
+
+        override fun onHideCustomView() {
+            val v = customView ?: return
+            root.removeView(v)
+            customView = null
+            customViewCallback?.onCustomViewHidden()
+            customViewCallback = null
+            web.visibility = View.VISIBLE
+            hideSystemBars(false)
+        }
+    }
+
+    private fun hideSystemBars(hide: Boolean) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.let {
+                if (hide) it.hide(WindowInsets.Type.systemBars()) else it.show(WindowInsets.Type.systemBars())
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (hide)
+                View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            else View.SYSTEM_UI_FLAG_VISIBLE
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_LOCATION) return
+        val ok = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+        pendingGeoCallback?.invoke(pendingGeoOrigin, ok, false)
+        pendingGeoCallback = null
+        pendingGeoOrigin = null
+    }
+
+    @Deprecated("Back is handled here so the web app's own history steps (windows, sheets) close first")
+    override fun onBackPressed() {
+        when {
+            customView != null -> web.webChromeClient?.onHideCustomView()
+            web.visibility == View.VISIBLE && web.canGoBack() -> web.goBack()
+            else -> @Suppress("DEPRECATION") super.onBackPressed()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        web.saveState(outState)
+    }
+
+    override fun onResume() { super.onResume(); web.onResume() }
+    override fun onPause() { web.onPause(); super.onPause() }
+
+    override fun onDestroy() {
+        root.removeAllViews()
+        web.destroy()
+        super.onDestroy()
+    }
+
+    private companion object { const val REQ_LOCATION = 1 }
+}
