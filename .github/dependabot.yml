@@ -9,3 +9,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # The Android Gradle plugin, Kotlin and Gradle (set in .github/workflows/build.yml) have to move up together, and
+    # plugin 9 changes how Kotlin is set up. A bot bumping one at a time only breaks the build, so these move by hand.
+    ignore:
+      - dependency-name: "com.android.application"
+      - dependency-name: "org.jetbrains.kotlin.android"
