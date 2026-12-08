@@ -73,10 +73,11 @@ object Alarms {
         val due = AlarmPlan.alerts(p.getString(PLAN, null), after).filter { it.at <= now + 1_000 }
         p.edit().putLong(LAST, now + 1_000).apply()
         if (due.isNotEmpty()) {
-            notify(ctx, due.joinToString("\n") { it.text })
+            val text = due.joinToString("\n") { it.text }
             // a recording takes over; a short sound only plays when nothing else is (AdhanService decides)
             val sound = due.firstOrNull { it.sound != null && it.sound !in AdhanService.SHORT }?.sound ?: due.firstNotNullOfOrNull { it.sound }
-            if (sound != null) AdhanService.play(ctx, sound)
+            // one notification per alert: with a sound, the player's own (with Stop), which stays as the message afterwards
+            if (sound != null) AdhanService.play(ctx, sound, text) else notify(ctx, text)
         }
         schedule(ctx)
     }
@@ -88,20 +89,25 @@ object Alarms {
         ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
     }
 
-    private fun notify(ctx: Context, text: String) {
+    /** The alert's notification id: the sound player shows it while playing, then leaves the message under the same id. */
+    const val NOTE = 1
+
+    /** An alert's notification: its message as the title (the app's name is already in the header); a second alert below it. */
+    fun note(ctx: Context, text: String): Notification.Builder {
         channel(ctx)
-        val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(ctx, CHANNEL)
+        val rest = text.substringAfter('\n', "")
+        return Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle(ctx.getString(R.string.app_name))
-            .setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentTitle(text.substringBefore('\n'))
+            .apply { if (rest.isNotEmpty()) setContentText(rest).setStyle(Notification.BigTextStyle().bigText(rest)) }
             .setCategory(Notification.CATEGORY_ALARM)
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
+    }
+
+    fun notify(ctx: Context, text: String) {
+        val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val n = note(ctx, text).setContentIntent(open).setAutoCancel(true).build()
         try {
-            ctx.getSystemService(NotificationManager::class.java).notify(1, n)
+            ctx.getSystemService(NotificationManager::class.java).notify(NOTE, n)
         } catch (e: SecurityException) {
             // no notification permission: the sound still plays
         }
