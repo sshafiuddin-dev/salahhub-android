@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make-widget-layouts.mjs from widget_ramadan.xml (dark text, no card): edit that file and run it again -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView android:id="@+id/rm_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="@color/w_dark_accent" android:textSize="19sp" android:textStyle="bold"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    <TextView android:id="@+id/rm_ar" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:gravity="center" android:textColor="@color/w_dark_ink" android:textDirection="rtl" android:textSize="22sp"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    <TextView android:id="@+id/rm_tr" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="@color/w_dark_muted" android:textSize="13sp" android:textStyle="italic"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    <TextView android:id="@+id/rm_en" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="@color/w_dark_ink" android:textSize="13sp"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+</LinearLayout>

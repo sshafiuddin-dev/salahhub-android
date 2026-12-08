@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ramadan widget: "Ramadan in 62 days" (or the day of Ramadan), and before it the dua to reach it, as on the page. Drawn by Widgets.kt -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView android:id="@+id/rm_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="@color/accent" android:textSize="19sp" android:textStyle="bold" />
+    <TextView android:id="@+id/rm_ar" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:gravity="center" android:textColor="@color/ink" android:textDirection="rtl" android:textSize="22sp" />
+    <TextView android:id="@+id/rm_tr" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="@color/muted" android:textSize="13sp" android:textStyle="italic" />
+    <TextView android:id="@+id/rm_en" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="@color/ink" android:textSize="13sp" />
+</LinearLayout>

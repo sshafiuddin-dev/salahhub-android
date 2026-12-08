@@ -1,7 +1,7 @@
 // Writes the transparent versions of the home-screen widget layouts from the paper ones, so the three looks never drift
 // apart: res/layout/widget_<name>_white.xml (white text) and widget_<name>_dark.xml (dark text). No card, the looks'
 // colours, and a soft shadow behind every text so it reads over a wallpaper (a widget's shadow cannot be set from code).
-// Run after changing widget_next.xml or widget_day.xml: node tools/make-widget-layouts.mjs
+// Run after changing any of the paper layouts named below: node tools/make-widget-layouts.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const dir = new URL('../app/src/main/res/layout/', import.meta.url);
@@ -10,11 +10,12 @@ const LOOKS = {
   dark: { ink: 'w_dark_ink', muted: 'w_dark_muted', accent: 'w_dark_accent', shadow: 'w_dark_shadow' },
 };
 
-for (const name of ['widget_next', 'widget_day']) {
+for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_card', 'widget_ramadan']) {
   const paper = readFileSync(new URL(`${name}.xml`, dir), 'utf8');
   for (const [look, c] of Object.entries(LOOKS)) {
     let x = paper
       .replace('android:background="@drawable/widget_bg"', 'android:background="@android:color/transparent"')
+      .replace('@drawable/widget_card_bg"', `@drawable/widget_card_bg_${look}"`) // a card keeps a see-through card of its own
       .replaceAll('@color/ink', `@color/${c.ink}`).replaceAll('@color/muted', `@color/${c.muted}`).replaceAll('@color/accent', `@color/${c.accent}`)
       .replace(/(<(?:TextView|Chronometer)\b[^>]*?)(\s*\/>)/gs, (_, el, end) =>
         `${el}\n            android:shadowColor="@color/${c.shadow}" android:shadowDy="1" android:shadowRadius="4"${end}`);

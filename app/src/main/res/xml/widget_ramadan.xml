@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3x2. Widgets.kt redraws it at midnight for the new count -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_ramadan"
+    android:initialLayout="@layout/widget_ramadan"
+    android:previewLayout="@layout/widget_ramadan"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:configure="app.iqamahub.widget.WidgetSetup"
+    android:widgetFeatures="reconfigurable" />

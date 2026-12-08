@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class WidgetPlanTest {
     // Two days as pushAlarms() sends them, cut down; Maghrib's iqama is at its adhan, Isha has none
@@ -11,7 +12,9 @@ class WidgetPlanTest {
         {"label":"Tue, Dec 8","rows":[
           {"name":"Dhuhr","adhan":1000,"iqama":2000,"a":"11:50 AM","i":"12:30 PM"},
           {"name":"Maghrib","adhan":3000,"iqama":3000,"a":"4:32 PM","i":"4:32 PM"},
-          {"name":"Isha","adhan":4000,"iqama":null,"a":"5:53 PM","i":""}]},
+          {"name":"Isha","adhan":4000,"iqama":null,"a":"5:53 PM","i":""}],
+         "cards":[{"kind":"Dua for today","ar":"رَبَّنَا","en":"Our Lord","src":"Hisn al-Muslim"},
+                  {"kind":"Hadith of the day","ar":"إنَّمَا","en":"Deeds","src":"An-Nawawi’s Forty, no. 1 · Bukhari and Muslim"}]},
         {"label":"Wed, Dec 9","rows":[
           {"name":"Fajr","adhan":9000,"iqama":9500,"a":"5:48 AM","i":"6:15 AM"}]}]}"""
     private val days = WidgetPlan.days(json)
@@ -41,6 +44,29 @@ class WidgetPlanTest {
     @Test fun afterTheLastPrayerTomorrowIsShown() {
         val n = WidgetPlan.next(days, 4500)!!
         assertEquals("Wed, Dec 9" to "Fajr", n.day.label to n.row.name)
+    }
+
+    @Test fun todaysCardsAreThoseOfTheDayStillGoing() {
+        assertEquals(listOf("Dua for today", "Hadith of the day"), WidgetPlan.today(days, 3500)!!.cards.map { it.kind })
+        assertEquals("Wed, Dec 9", WidgetPlan.today(days, 4500)!!.label) // after the last prayer of Dec 8 has gone by midnight
+        assertTrue(WidgetPlan.today(days, 4500)!!.cards.isEmpty()) // an older page sends no cards
+        assertNull(WidgetPlan.today(days, 10_000))
+    }
+
+    @Test fun ramadanIsWordedAsOnThePage() {
+        val r = WidgetPlan.ramadan("""{"ramadan":{"start":"2027-02-08","dua":{"ar":"اللَّهُمَّ بَلِّغْنَا رَمَضَانَ","tr":"Allāhumma ballighnā Ramaḍān","en":"O Allah, let us reach Ramadan"}}}""")!!
+        assertEquals("Ramadan in 62 days" to true, WidgetPlan.ramadanLine(r, LocalDate.of(2026, 12, 8)))
+        assertEquals("Ramadan begins tomorrow" to true, WidgetPlan.ramadanLine(r, LocalDate.of(2027, 2, 7)))
+        assertEquals("Ramadan, day 1" to false, WidgetPlan.ramadanLine(r, LocalDate.of(2027, 2, 8)))
+        assertEquals("Ramadan, day 30" to false, WidgetPlan.ramadanLine(r, LocalDate.of(2027, 3, 9)))
+        assertNull(WidgetPlan.ramadanLine(r, LocalDate.of(2027, 3, 10)))
+        assertNull(WidgetPlan.ramadan("""{"ramadan":null}"""))
+        assertNull(WidgetPlan.ramadan(null))
+    }
+
+    @Test fun weatherIsWordedAsOnThePage() {
+        assertEquals("47°F, clear · H 48° L 34°", WidgetPlan.weatherLine(47.4, "F", "clear", 48.0, 33.6))
+        assertEquals("9°C", WidgetPlan.weatherLine(8.6, "C", "", null, null))
     }
 
     @Test fun pastTheLastDayOrWithoutDataThereIsNoNext() {

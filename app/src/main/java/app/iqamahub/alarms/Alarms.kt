@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import app.iqamahub.MainActivity
 import app.iqamahub.R
+import app.iqamahub.widget.Weather
 import app.iqamahub.widget.Widgets
 import java.io.File
 
@@ -38,7 +39,8 @@ object Alarms {
     fun save(ctx: Context, json: String) {
         prefs(ctx).edit().putString(PLAN, json).apply()
         schedule(ctx)
-        Widgets.update(ctx) // the same hand-over carries the widgets' prayer times
+        Weather.fromPage(ctx, json) // the page's weather reading, fresher than the hourly fetch
+        Widgets.update(ctx) // the same hand-over carries the widgets' prayer times, cards and Ramadan date
     }
 
     /** The page's last hand-over (alerts and prayer times), or null before the first. */
