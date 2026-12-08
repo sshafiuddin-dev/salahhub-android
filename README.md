@@ -6,7 +6,7 @@ Status: **Phase 1** (shell, CI, install). The web app is in [salahhub](https://g
 
 ## Install a build
 
-- **Every push / PR:** GitHub → Actions → the run → Artifacts → `iqamahub-debug-apk`. The debug app installs next to the release one (`app.iqamahub.debug`).
+- **Every push / PR:** GitHub → Actions → the run → Artifacts → `IqamaHub-0.2.<build>-debug.apk`, a plain APK (not zipped) to install straight away. The build number is the run's number, and the app shows the same version under Android Settings → Apps → IqamaHub. The debug app installs next to the release one (`app.iqamahub.debug`).
 - **Releases:** GitHub → Releases → `IqamaHub-vX.Y.Z.apk` (+ `.sha256`). Needs the signing key below.
 
 Copy the APK to the device and open it (allow "Install unknown apps" for your file manager or browser). On Android TV, use a file manager app or `adb install`.

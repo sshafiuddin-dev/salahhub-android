@@ -21,13 +21,12 @@ import app.iqamahub.R
 class AdhanService : Service() {
     companion object {
         private const val SOUND = "sound"
-        private const val TEXT = "text"
         private const val STOP = "app.iqamahub.STOP"
         /** Short sounds wait their turn: they never cut a recording off. */
         val SHORT = setOf("beep", "bismillah")
 
-        fun play(ctx: Context, sound: String, text: String) {
-            ctx.startForegroundService(Intent(ctx, AdhanService::class.java).putExtra(SOUND, sound).putExtra(TEXT, text))
+        fun play(ctx: Context, sound: String) {
+            ctx.startForegroundService(Intent(ctx, AdhanService::class.java).putExtra(SOUND, sound))
         }
     }
 
@@ -40,7 +39,7 @@ class AdhanService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val sound = intent?.getStringExtra(SOUND)
         // every start must go to the foreground at once, even one that will only stop
-        val n = notification(intent?.getStringExtra(TEXT) ?: "")
+        val n = notification()
         if (Build.VERSION.SDK_INT >= 29) startForeground(2, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(2, n)
         when {
             intent?.action == STOP || sound == null || sound !in AlarmPlan.SOUNDS -> finish()
@@ -72,12 +71,12 @@ class AdhanService : Service() {
         }
     }
 
-    private fun notification(text: String): Notification {
+    private fun notification(): Notification {
         Alarms.channel(this)
         val stop = PendingIntent.getService(this, 1, Intent(this, AdhanService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, Alarms.CHANNEL)
             .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle(text.ifEmpty { getString(R.string.app_name) })
+            .setContentTitle(getString(R.string.playing)) // the alert's own notification carries the message
             .setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true)
             .setContentIntent(stop) // tapping it stops the sound too
