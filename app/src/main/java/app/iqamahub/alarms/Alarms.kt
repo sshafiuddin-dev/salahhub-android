@@ -7,8 +7,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import app.iqamahub.MainActivity
 import app.iqamahub.R
+import java.io.File
 
 /**
  * Keeps one system alarm set for the next alert. When it goes off, every alert due rings (message and sound),
@@ -23,7 +25,13 @@ object Alarms {
     /** An alert more than this late (the phone was off) is dropped, as on the page. */
     private const val LATE_MS = 90_000L
 
-    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    // Kept in storage the system can read before the phone is first unlocked after a restart, so Fajr rings even then.
+    // Older builds kept it in normal storage: moved over once, the first time it can be read.
+    private fun prefs(ctx: Context): SharedPreferences {
+        val dp = ctx.createDeviceProtectedStorageContext()
+        if (File(ctx.dataDir, "shared_prefs/$PREFS.xml").exists()) dp.moveSharedPreferencesFrom(ctx, PREFS)
+        return dp.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    }
 
     /** The page's hand-over: keep it and set the alarm for its first alert. */
     fun save(ctx: Context, json: String) {
@@ -68,7 +76,7 @@ object Alarms {
             notify(ctx, due.joinToString("\n") { it.text })
             // a recording takes over; a short sound only plays when nothing else is (AdhanService decides)
             val sound = due.firstOrNull { it.sound != null && it.sound !in AdhanService.SHORT }?.sound ?: due.firstNotNullOfOrNull { it.sound }
-            if (sound != null) AdhanService.play(ctx, sound, due.last().text)
+            if (sound != null) AdhanService.play(ctx, sound)
         }
         schedule(ctx)
     }
