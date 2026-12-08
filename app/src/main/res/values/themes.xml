@@ -2,6 +2,8 @@
 <resources>
     <color name="paper">#F3EDE1</color>
     <color name="ink">#1C1914</color>
+    <color name="accent">#A8321F</color>
+    <color name="muted">#6B6257</color>
 
     <style name="Theme.IqamaHub" parent="android:Theme.DeviceDefault.Light.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>

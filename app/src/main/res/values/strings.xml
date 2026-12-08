@@ -7,6 +7,13 @@
     <string name="channel_alerts">Adhan and alerts</string>
     <string name="stop">Stop</string>
     <string name="channel_quran">Quran player</string>
+    <string name="widget_next">Next prayer</string>
+    <string name="widget_day">Today\'s prayers</string>
+    <string name="widget_in">%1$s in</string>
+    <string name="widget_iqama_in">%1$s iqama in</string>
+    <string name="widget_open">Open IqamaHub to update the times</string>
+    <string name="adhan">Adhan</string>
+    <string name="iqama">Iqama</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="next">Next</string>

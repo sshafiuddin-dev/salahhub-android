@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import app.iqamahub.MainActivity
 import app.iqamahub.R
+import app.iqamahub.widget.Widgets
 import java.io.File
 
 /**
@@ -37,7 +38,11 @@ object Alarms {
     fun save(ctx: Context, json: String) {
         prefs(ctx).edit().putString(PLAN, json).apply()
         schedule(ctx)
+        Widgets.update(ctx) // the same hand-over carries the widgets' prayer times
     }
+
+    /** The page's last hand-over (alerts and prayer times), or null before the first. */
+    fun plan(ctx: Context): String? = prefs(ctx).getString(PLAN, null)
 
     /** Whether the page has asked for any alert at all, to know when to ask for the notification permission. */
     fun any(ctx: Context): Boolean = next(ctx) != null
