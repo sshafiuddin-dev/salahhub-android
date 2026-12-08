@@ -35,11 +35,21 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Unit tests and lint
-        run: gradle --no-daemon testDebugUnitTest lintDebug -PversionCode=${{ github.run_number }}
+      # The version: a tag v1.2.3 gives 1.2.3; any other build gives 0.2.<build number>, so each APK says which build it is.
+      # Raise the 0.2 here when a phase is done.
+      - name: Version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.2.${{ github.run_number }}"; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
 
+      - name: Unit tests and lint
+        run: gradle --no-daemon testDebugUnitTest lintDebug -PversionCode=${{ github.run_number }} -PversionName=$VERSION
+
+      # Named with its version, and uploaded unzipped below, so the phone can download and install it straight away
       - name: Debug APK
-        run: gradle --no-daemon assembleDebug -PversionCode=${{ github.run_number }}
+        run: |
+          gradle --no-daemon assembleDebug -PversionCode=${{ github.run_number }} -PversionName=$VERSION
+          cp app/build/outputs/apk/debug/app-debug.apk "IqamaHub-$VERSION-debug.apk"
 
       - name: Release APK (signed)
         if: startsWith(github.ref, 'refs/tags/v') && env.KEYSTORE_B64 != ''
@@ -50,7 +60,7 @@ jobs:
         run: |
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
-          gradle --no-daemon assembleRelease -PversionCode=${{ github.run_number }} -PversionName=${GITHUB_REF_NAME#v}
+          gradle --no-daemon assembleRelease -PversionCode=${{ github.run_number }} -PversionName=$VERSION
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/IqamaHub-${GITHUB_REF_NAME}.apk"
           (cd dist && sha256sum "IqamaHub-${GITHUB_REF_NAME}.apk" > "IqamaHub-${GITHUB_REF_NAME}.apk.sha256")
@@ -58,8 +68,8 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: iqamahub-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: IqamaHub-${{ env.VERSION }}-debug.apk
+          archive: false # one file, downloaded as the .apk itself; its name is the artifact's name
           if-no-files-found: error
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
