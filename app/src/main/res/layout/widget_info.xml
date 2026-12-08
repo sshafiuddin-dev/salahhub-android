@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget with the next adhan or iqama and its countdown, the weather, and the dua and hadith of the day as swipeable cards. Drawn by Widgets.kt -->
+<!-- Widget with the next adhan or iqama and its countdown, the weather, and the dua and hadith of the day as two cards, one above the other. Drawn by Widgets.kt -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget"
     android:layout_width="match_parent"
@@ -25,13 +25,47 @@
     <TextView android:id="@+id/weather" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="2dp" android:maxLines="1" android:ellipsize="end" android:textColor="@color/muted" android:textSize="13sp" />
 
-    <StackView
-        android:id="@+id/stack"
+    <LinearLayout
+        android:id="@+id/card1"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
         android:layout_weight="1"
-        android:loopViews="true" />
+        android:background="@drawable/widget_card_bg"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <TextView android:id="@+id/kind1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/accent" android:textSize="12sp" />
+        <TextView android:id="@+id/ar1" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="end" android:maxLines="2"
+            android:textColor="@color/ink" android:textDirection="rtl" android:textSize="16sp" />
+        <TextView android:id="@+id/en1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:layout_marginTop="2dp" android:ellipsize="end" android:textColor="@color/ink" android:textSize="13sp" />
+        <TextView android:id="@+id/src1" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:ellipsize="end" android:maxLines="1" android:textColor="@color/muted" android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/card2"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_card_bg"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <TextView android:id="@+id/kind2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/accent" android:textSize="12sp" />
+        <TextView android:id="@+id/ar2" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="end" android:maxLines="2"
+            android:textColor="@color/ink" android:textDirection="rtl" android:textSize="16sp" />
+        <TextView android:id="@+id/en2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:layout_marginTop="2dp" android:ellipsize="end" android:textColor="@color/ink" android:textSize="13sp" />
+        <TextView android:id="@+id/src2" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:ellipsize="end" android:maxLines="1" android:textColor="@color/muted" android:textSize="11sp" />
+    </LinearLayout>
 
     <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:gravity="center" android:text="@string/widget_open" android:textColor="@color/muted" android:textSize="13sp" />
