@@ -13,6 +13,10 @@
     <string name="widget_iqama_in">%1$s iqama in</string>
     <string name="widget_open">Open IqamaHub to update the times</string>
     <string name="adhan">Adhan</string>
+    <string name="widget_style">Widget look</string>
+    <string name="style_paper">Paper</string>
+    <string name="style_white">Transparent, white text</string>
+    <string name="style_dark">Transparent, dark text</string>
     <string name="iqama">Iqama</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>

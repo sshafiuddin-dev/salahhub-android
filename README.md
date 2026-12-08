@@ -42,6 +42,7 @@ JDK 17, Android SDK 36, Gradle 8.13: `gradle testDebugUnitTest assembleDebug`. (
 - `app/src/main/java/app/iqamahub/UrlPolicy.kt`: which links stay in the app, open elsewhere, or are blocked. Unit-tested.
 - `app/src/main/java/app/iqamahub/times/`: the prayer-times math, ported from the web app's `lib/PrayTimes.js` and checked against it (`tools/make-golden.mjs`).
 - `app/src/main/java/app/iqamahub/alarms/`: adhan and alert alarms. The page hands over its next 7 days of alerts (`pushAlarms()` in the web app's `app.js`) through `window.IqamaApp`; the app keeps them, rings them with the app closed, and carries on alone with each prayer's adhan and before-adhan alerts for 30 days after that. Iqama alerts need the masjid's times, so they continue once the app is opened again.
+- `app/src/main/java/app/iqamahub/widget/`: the home-screen widgets and their setup screen (Paper, or transparent with white or dark text). The transparent layouts are made from the paper ones: after changing `res/layout/widget_next.xml` or `widget_day.xml`, run `node tools/make-widget-layouts.mjs`.
 - `.github/workflows/build.yml`: tests, lint, debug APK, signed release on tags. Actions are pinned to commits; Dependabot moves them.
 
 ## Sounds

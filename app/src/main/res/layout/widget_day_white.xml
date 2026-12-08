@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make-widget-layouts.mjs from widget_day.xml (white text, no card): edit that file and run it again -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <TextView android:id="@+id/what" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/w_white_accent" android:textSize="15sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <Chronometer android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:textColor="@color/w_white_ink" android:textSize="18sp" android:textStyle="bold"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/at" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:textColor="@color/w_white_muted" android:textSize="13sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/date" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_muted" android:textSize="13sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
+            android:text="@string/adhan" android:textColor="@color/w_white_muted" android:textSize="12sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
+            android:text="@string/iqama" android:textColor="@color/w_white_muted" android:textSize="12sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row0"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <TextView android:id="@+id/name0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/adhan0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/iqama0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row1"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <TextView android:id="@+id/name1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/adhan1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/iqama1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row2"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <TextView android:id="@+id/name2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/adhan2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/iqama2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row3"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <TextView android:id="@+id/name3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/adhan3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/iqama3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row4"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <TextView android:id="@+id/name4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/adhan4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/iqama4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row5"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <TextView android:id="@+id/name5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/adhan5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/iqama5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:textColor="@color/w_white_ink" android:textSize="14sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    </LinearLayout>
+</LinearLayout>

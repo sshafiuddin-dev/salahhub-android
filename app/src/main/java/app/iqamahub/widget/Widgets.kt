@@ -16,6 +16,7 @@ import app.iqamahub.alarms.Alarms
 /** Small home-screen widget: the next prayer and a countdown. */
 class NextWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) = Widgets.update(ctx)
+    override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == Widgets.REFRESH) Widgets.update(ctx) else super.onReceive(ctx, intent)
     }
@@ -24,6 +25,14 @@ class NextWidget : AppWidgetProvider() {
 /** Wide home-screen widget: the day's prayers with adhan and iqama, the next one marked, and the countdown. */
 class DayWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) = Widgets.update(ctx)
+    override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
+}
+
+/** A widget's look, picked on the setup screen (WidgetSetup): its layouts and the colours for the next prayer's row. */
+enum class Style(val next: Int, val day: Int, val ink: Int, val accent: Int, val rowOn: Int) {
+    PAPER(R.layout.widget_next, R.layout.widget_day, R.color.ink, R.color.accent, R.drawable.widget_row_on),
+    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.color.w_white_ink, R.color.w_white_accent, R.drawable.widget_row_on_white),
+    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.color.w_dark_ink, R.color.w_dark_accent, R.drawable.widget_row_on_dark),
 }
 
 /**
@@ -38,6 +47,15 @@ object Widgets {
     private val IQAMAS = intArrayOf(R.id.iqama0, R.id.iqama1, R.id.iqama2, R.id.iqama3, R.id.iqama4, R.id.iqama5)
     private val ROWS = intArrayOf(R.id.row0, R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5)
 
+    // Each widget's look, kept where it can be read before the phone is first unlocked (as the alerts are, see Alarms)
+    private fun looks(ctx: Context) = ctx.createDeviceProtectedStorageContext().getSharedPreferences("widgets", Context.MODE_PRIVATE)
+
+    fun style(ctx: Context, id: Int): Style = Style.entries.getOrNull(looks(ctx).getInt("style$id", 0)) ?: Style.PAPER
+
+    fun setStyle(ctx: Context, id: Int, style: Style) = looks(ctx).edit().putInt("style$id", style.ordinal).apply()
+
+    fun forget(ctx: Context, ids: IntArray) = looks(ctx).edit().apply { ids.forEach { remove("style$it") } }.apply()
+
     fun update(ctx: Context) {
         val wm = AppWidgetManager.getInstance(ctx)
         val small = wm.getAppWidgetIds(ComponentName(ctx, NextWidget::class.java))
@@ -46,8 +64,8 @@ object Widgets {
         val now = System.currentTimeMillis()
         val next = WidgetPlan.next(WidgetPlan.days(Alarms.plan(ctx)), now)
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        if (small.isNotEmpty()) wm.updateAppWidget(small, RemoteViews(ctx.packageName, R.layout.widget_next).also { head(ctx, it, next, now, open) })
-        if (wide.isNotEmpty()) wm.updateAppWidget(wide, RemoteViews(ctx.packageName, R.layout.widget_day).also { v ->
+        for (id in small) wm.updateAppWidget(id, RemoteViews(ctx.packageName, style(ctx, id).next).also { head(ctx, it, next, now, open) })
+        for (id in wide) wm.updateAppWidget(id, style(ctx, id).let { st -> RemoteViews(ctx.packageName, st.day).also { v ->
             head(ctx, v, next, now, open)
             val rows = next?.day?.rows.orEmpty()
             v.setTextViewText(R.id.date, next?.day?.label.orEmpty())
@@ -59,11 +77,11 @@ object Widgets {
                 v.setTextViewText(ADHANS[i], r.a)
                 v.setTextViewText(IQAMAS[i], r.i)
                 val on = i == next?.index
-                val color = ctx.getColor(if (on) R.color.accent else R.color.ink)
-                for (id in intArrayOf(NAMES[i], ADHANS[i], IQAMAS[i])) v.setTextColor(id, color)
-                v.setInt(ROWS[i], "setBackgroundResource", if (on) R.drawable.widget_row_on else 0)
+                val color = ctx.getColor(if (on) st.accent else st.ink)
+                for (t in intArrayOf(NAMES[i], ADHANS[i], IQAMAS[i])) v.setTextColor(t, color)
+                v.setInt(ROWS[i], "setBackgroundResource", if (on) st.rowOn else 0)
             }
-        })
+        } })
         refreshAt(ctx, next?.at)
     }
 
