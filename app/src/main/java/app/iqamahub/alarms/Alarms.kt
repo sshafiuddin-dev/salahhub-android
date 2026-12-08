@@ -103,11 +103,15 @@ object Alarms {
             .setCategory(Notification.CATEGORY_ALARM)
     }
 
-    fun notify(ctx: Context, text: String) {
+    /** The alert's message on its own: tapping it opens the app, and it can be swiped away. */
+    fun message(ctx: Context, text: String): Notification {
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = note(ctx, text).setContentIntent(open).setAutoCancel(true).build()
+        return note(ctx, text).setContentIntent(open).setAutoCancel(true).build()
+    }
+
+    private fun notify(ctx: Context, text: String) {
         try {
-            ctx.getSystemService(NotificationManager::class.java).notify(NOTE, n)
+            ctx.getSystemService(NotificationManager::class.java).notify(NOTE, message(ctx, text))
         } catch (e: SecurityException) {
             // no notification permission: the sound still plays
         }

@@ -1,6 +1,7 @@
 package app.iqamahub.alarms
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -96,9 +97,13 @@ class AdhanService : Service() {
 
     private fun finish() {
         release()
-        // the sound is over: the notification stays as the alert's message, without Stop, and can be swiped away
-        stopForeground(if (text.isEmpty()) STOP_FOREGROUND_REMOVE else STOP_FOREGROUND_DETACH)
-        if (text.isNotEmpty()) Alarms.notify(this, text)
+        if (text.isEmpty()) stopForeground(STOP_FOREGROUND_REMOVE)
+        else {
+            // the sound is over: the same notification turns into the alert's message, without Stop, then is let go of,
+            // so it stays and can be swiped away (posting a second one after letting go did not show on the Edge 30)
+            try { getSystemService(NotificationManager::class.java).notify(Alarms.NOTE, Alarms.message(this, text)) } catch (e: SecurityException) {}
+            stopForeground(STOP_FOREGROUND_DETACH)
+        }
         text = ""
         stopSelf()
     }
