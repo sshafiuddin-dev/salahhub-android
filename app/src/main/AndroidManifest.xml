@@ -99,12 +99,6 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ramadan" />
         </receiver>
 
-        <!-- Fills InfoWidget's card stack; only the launcher, through the system, may bind it -->
-        <service
-            android:name=".widget.CardsService"
-            android:exported="false"
-            android:permission="android.permission.BIND_REMOTEVIEWS" />
-
         <service
             android:name=".quran.QuranService"
             android:exported="false"

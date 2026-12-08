@@ -10,12 +10,12 @@ const LOOKS = {
   dark: { ink: 'w_dark_ink', muted: 'w_dark_muted', accent: 'w_dark_accent', shadow: 'w_dark_shadow' },
 };
 
-for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_card', 'widget_ramadan']) {
+for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_ramadan']) {
   const paper = readFileSync(new URL(`${name}.xml`, dir), 'utf8');
   for (const [look, c] of Object.entries(LOOKS)) {
     let x = paper
       .replace('android:background="@drawable/widget_bg"', 'android:background="@android:color/transparent"')
-      .replace('@drawable/widget_card_bg"', `@drawable/widget_card_bg_${look}"`) // a card keeps a see-through card of its own
+      .replace('@drawable/widget_card_bg"', `@drawable/widget_card_bg_${look}"`) // the dua and hadith cards keep a see-through card of their own
       .replaceAll('@color/ink', `@color/${c.ink}`).replaceAll('@color/muted', `@color/${c.muted}`).replaceAll('@color/accent', `@color/${c.accent}`)
       .replace(/(<(?:TextView|Chronometer)\b[^>]*?)(\s*\/>)/gs, (_, el, end) =>
         `${el}\n            android:shadowColor="@color/${c.shadow}" android:shadowDy="1" android:shadowRadius="4"${end}`);
