@@ -274,7 +274,7 @@ class MainActivity : Activity() {
      * What the page calls as window.IqamaApp. Every page in this WebView sees it, so each call checks, on the UI thread,
      * that the page showing is iqamahub.app before anything is kept.
      */
-    private inner class Bridge {
+    inner class Bridge { // public: WebView calls these methods by reflection from outside the app, which a private class blocks
         @JavascriptInterface
         fun setAlarms(json: String) {
             if (json.length > 500_000) return // 7 days of alerts are a few kilobytes
