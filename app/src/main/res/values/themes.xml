@@ -4,6 +4,17 @@
     <color name="ink">#1C1914</color>
     <color name="accent">#A8321F</color>
     <color name="muted">#6B6257</color>
+    <!-- Transparent widgets (tools/make-widget-layouts.mjs): white text over dark wallpapers, dark text over light ones -->
+    <color name="w_white_ink">#FFFFFFFF</color>
+    <color name="w_white_muted">#E6FFFFFF</color>
+    <color name="w_white_accent">#FFFFC4AE</color>
+    <color name="w_white_shadow">#B3000000</color>
+    <color name="w_white_row_on">#33FFFFFF</color>
+    <color name="w_dark_ink">#FF1C1914</color>
+    <color name="w_dark_muted">#FF3D3833</color>
+    <color name="w_dark_accent">#FF8E2A1A</color>
+    <color name="w_dark_shadow">#B3FFFFFF</color>
+    <color name="w_dark_row_on">#24000000</color>
 
     <style name="Theme.IqamaHub" parent="android:Theme.DeviceDefault.Light.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>
