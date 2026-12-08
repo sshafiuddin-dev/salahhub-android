@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make-widget-layouts.mjs from widget_info.xml (dark text, no card): edit that file and run it again -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView android:id="@+id/what" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/w_dark_accent" android:textSize="15sp"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <Chronometer android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:textColor="@color/w_dark_ink" android:textSize="18sp" android:textStyle="bold"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/at" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:textColor="@color/w_dark_muted" android:textSize="13sp"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/weather" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="2dp" android:maxLines="1" android:ellipsize="end" android:textColor="@color/w_dark_muted" android:textSize="13sp"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+
+    <StackView
+        android:id="@+id/stack"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:loopViews="true" />
+
+    <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center" android:text="@string/widget_open" android:textColor="@color/w_dark_muted" android:textSize="13sp"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+</LinearLayout>

@@ -7,11 +7,16 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
+import android.view.View
 import android.widget.RemoteViews
 import app.iqamahub.MainActivity
 import app.iqamahub.R
 import app.iqamahub.alarms.Alarms
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.concurrent.thread
 
 /** Small home-screen widget: the next prayer and a countdown. */
 class NextWidget : AppWidgetProvider() {
@@ -28,11 +33,30 @@ class DayWidget : AppWidgetProvider() {
     override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
 }
 
+/** Widget with the next adhan or iqama, the weather (fetched every hour, see Weather) and the dua and hadith cards. */
+class InfoWidget : AppWidgetProvider() {
+    override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) {
+        Widgets.update(ctx)
+        val done = goAsync() // the hourly update (updatePeriodMillis): fetch the weather off the main thread, then redraw
+        thread { try { Weather.fetch(ctx); Widgets.update(ctx) } finally { done.finish() } }
+    }
+    override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
+}
+
+/** Ramadan widget: the countdown to Ramadan (or its day) and the dua to reach it. */
+class RamadanWidget : AppWidgetProvider() {
+    override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) = Widgets.update(ctx)
+    override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
+}
+
 /** A widget's look, picked on the setup screen (WidgetSetup): its layouts and the colours for the next prayer's row. */
-enum class Style(val next: Int, val day: Int, val ink: Int, val accent: Int, val rowOn: Int) {
-    PAPER(R.layout.widget_next, R.layout.widget_day, R.color.ink, R.color.accent, R.drawable.widget_row_on),
-    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.color.w_white_ink, R.color.w_white_accent, R.drawable.widget_row_on_white),
-    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.color.w_dark_ink, R.color.w_dark_accent, R.drawable.widget_row_on_dark),
+enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val ink: Int, val accent: Int, val rowOn: Int) {
+    PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_card, R.layout.widget_ramadan,
+        R.color.ink, R.color.accent, R.drawable.widget_row_on),
+    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.layout.widget_info_white, R.layout.widget_card_white, R.layout.widget_ramadan_white,
+        R.color.w_white_ink, R.color.w_white_accent, R.drawable.widget_row_on_white),
+    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_card_dark, R.layout.widget_ramadan_dark,
+        R.color.w_dark_ink, R.color.w_dark_accent, R.drawable.widget_row_on_dark),
 }
 
 /**
@@ -60,9 +84,12 @@ object Widgets {
         val wm = AppWidgetManager.getInstance(ctx)
         val small = wm.getAppWidgetIds(ComponentName(ctx, NextWidget::class.java))
         val wide = wm.getAppWidgetIds(ComponentName(ctx, DayWidget::class.java))
-        if (small.isEmpty() && wide.isEmpty()) return
+        val info = wm.getAppWidgetIds(ComponentName(ctx, InfoWidget::class.java))
+        val rm = wm.getAppWidgetIds(ComponentName(ctx, RamadanWidget::class.java))
+        if (small.isEmpty() && wide.isEmpty() && info.isEmpty() && rm.isEmpty()) return
         val now = System.currentTimeMillis()
-        val next = WidgetPlan.next(WidgetPlan.days(Alarms.plan(ctx)), now)
+        val plan = Alarms.plan(ctx)
+        val next = WidgetPlan.next(WidgetPlan.days(plan), now)
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         for (id in small) wm.updateAppWidget(id, RemoteViews(ctx.packageName, style(ctx, id).next).also { head(ctx, it, next, now, open) })
         for (id in wide) wm.updateAppWidget(id, style(ctx, id).let { st -> RemoteViews(ctx.packageName, st.day).also { v ->
@@ -71,7 +98,7 @@ object Widgets {
             v.setTextViewText(R.id.date, next?.day?.label.orEmpty())
             for (i in ROWS.indices) {
                 val r = rows.getOrNull(i)
-                v.setViewVisibility(ROWS[i], if (r == null) android.view.View.GONE else android.view.View.VISIBLE)
+                v.setViewVisibility(ROWS[i], if (r == null) View.GONE else View.VISIBLE)
                 if (r == null) continue
                 v.setTextViewText(NAMES[i], r.name)
                 v.setTextViewText(ADHANS[i], r.a)
@@ -82,7 +109,32 @@ object Widgets {
                 v.setInt(ROWS[i], "setBackgroundResource", if (on) st.rowOn else 0)
             }
         } })
-        refreshAt(ctx, next?.at)
+        for (id in info) wm.updateAppWidget(id, style(ctx, id).let { st -> RemoteViews(ctx.packageName, st.info).also { v ->
+            head(ctx, v, next, now, open)
+            val wx = Weather.line(ctx)
+            v.setTextViewText(R.id.weather, wx.orEmpty())
+            v.setViewVisibility(R.id.weather, if (wx == null) View.GONE else View.VISIBLE)
+            // the cards come from CardsService; the data URI keeps each widget's look apart (intents differing only in extras are one)
+            v.setRemoteAdapter(R.id.stack, Intent(ctx, CardsService::class.java).putExtra(CardsService.STYLE, st.ordinal).setData(Uri.parse("iqamahub://cards/$id/${st.ordinal}")))
+            v.setEmptyView(R.id.stack, R.id.empty)
+            v.setPendingIntentTemplate(R.id.stack, PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)) // every card opens the app the same way
+        } })
+        if (info.isNotEmpty()) wm.notifyAppWidgetViewDataChanged(info, R.id.stack)
+        val today = LocalDate.now()
+        val ramadan = WidgetPlan.ramadan(plan)
+        val line = ramadan?.let { WidgetPlan.ramadanLine(it, today) }
+        for (id in rm) wm.updateAppWidget(id, RemoteViews(ctx.packageName, style(ctx, id).ramadan).also { v ->
+            v.setOnClickPendingIntent(R.id.widget, open)
+            v.setTextViewText(R.id.rm_text, line?.first ?: ctx.getString(R.string.widget_open))
+            val dua = if (line?.second == true) ramadan else null
+            for ((view, text) in listOf(R.id.rm_ar to dua?.ar, R.id.rm_tr to dua?.tr, R.id.rm_en to dua?.en)) {
+                v.setTextViewText(view, text.orEmpty())
+                v.setViewVisibility(view, if (text.isNullOrEmpty()) View.GONE else View.VISIBLE)
+            }
+        })
+        // again at the next adhan or iqama, or at midnight for the new day's cards and Ramadan count, whichever is first
+        val midnight = today.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        refreshAt(ctx, minOf(next?.at ?: midnight, midnight))
     }
 
     // The top of both widgets: "Asr in" / "Dhuhr iqama in", a countdown the launcher ticks by itself, and the time
@@ -90,22 +142,21 @@ object Widgets {
         v.setOnClickPendingIntent(R.id.widget, open)
         if (next == null) {
             v.setTextViewText(R.id.what, ctx.getString(R.string.widget_open))
-            v.setViewVisibility(R.id.count, android.view.View.GONE)
+            v.setViewVisibility(R.id.count, View.GONE)
             v.setTextViewText(R.id.at, "")
             return
         }
         val r = next.row
         v.setTextViewText(R.id.what, ctx.getString(if (next.iqama) R.string.widget_iqama_in else R.string.widget_in, r.name))
-        v.setViewVisibility(R.id.count, android.view.View.VISIBLE)
+        v.setViewVisibility(R.id.count, View.VISIBLE)
         v.setChronometer(R.id.count, SystemClock.elapsedRealtime() + (next.at - now), null, true)
         v.setChronometerCountDown(R.id.count, true)
         v.setTextViewText(R.id.at, if (next.iqama) r.i else r.a)
     }
 
-    private fun refreshAt(ctx: Context, at: Long?) {
+    private fun refreshAt(ctx: Context, at: Long) {
         val am = ctx.getSystemService(AlarmManager::class.java)
         val pi = PendingIntent.getBroadcast(ctx, 1, Intent(ctx, NextWidget::class.java).setAction(REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        if (at == null) return am.cancel(pi)
         // not a wake-up alarm: while the phone sleeps nobody sees the widget, and it comes when the phone next wakes
         try { am.setExact(AlarmManager.RTC, at + 500, pi) } catch (e: SecurityException) { am.set(AlarmManager.RTC, at + 500, pi) }
     }

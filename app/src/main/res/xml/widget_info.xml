@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4x3. Every hour (the shortest Android allows is 30 min) it fetches the weather; Widgets.kt redraws at each adhan and iqama -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_info"
+    android:initialLayout="@layout/widget_info"
+    android:previewLayout="@layout/widget_info"
+    android:minWidth="250dp"
+    android:minHeight="180dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="3600000"
+    android:widgetCategory="home_screen"
+    android:configure="app.iqamahub.widget.WidgetSetup"
+    android:widgetFeatures="reconfigurable" />

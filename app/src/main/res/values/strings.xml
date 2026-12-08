@@ -14,6 +14,8 @@
     <string name="widget_open">Open IqamaHub to update the times</string>
     <string name="adhan">Adhan</string>
     <string name="widget_style">Widget look</string>
+    <string name="widget_info">Prayer, weather, dua and hadith</string>
+    <string name="widget_ramadan">Ramadan countdown</string>
     <string name="style_paper">Paper</string>
     <string name="style_white">Transparent, white text</string>
     <string name="style_dark">Transparent, dark text</string>
