@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import app.iqamahub.Page
 import app.iqamahub.R
 
 /** Plays one alert sound from assets/audio, with a notification to stop it. Pauses other audio while it plays. */
@@ -62,6 +63,7 @@ class AdhanService : Service() {
 
     private fun start(sound: String) {
         release()
+        Page.media("interrupt") // a playing recitation steps aside, and comes back when this ends (quran.js)
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
         val am = getSystemService(AudioManager::class.java)
         focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build().also { am.requestAudioFocus(it) }
@@ -116,6 +118,7 @@ class AdhanService : Service() {
     }
 
     private fun finish() {
+        Page.media("resume") // only does anything if the recitation stepped aside for this sound
         release()
         if (text.isEmpty()) stopForeground(STOP_FOREGROUND_REMOVE)
         else {

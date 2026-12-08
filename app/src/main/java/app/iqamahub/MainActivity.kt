@@ -31,6 +31,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.iqamahub.alarms.Alarms
+import app.iqamahub.quran.QuranService
 
 /**
  * Phase 1 shell: the IqamaHub web app in a WebView, locked to https://iqamahub.app.
@@ -133,6 +134,7 @@ class MainActivity : Activity() {
         setContentView(root)
 
         Alarms.schedule(this) // set again after an update, in case the system dropped it
+        Page.web = web
 
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { handleBack() }
@@ -284,6 +286,13 @@ class MainActivity : Activity() {
                 askNotifications()
             }
         }
+
+        /** The page's Quran player says what is playing, for the media notification and lock screen (QuranService). */
+        @JavascriptInterface
+        fun media(json: String) {
+            if (json.length > 10_000) return
+            runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) QuranService.update(this@MainActivity, json) }
+        }
     }
 
     // Android 13+: alerts need the notification permission, asked once, the first time any alert is set
@@ -316,9 +325,11 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() { super.onResume(); web.onResume(); handler.post(pollColors) }
-    override fun onPause() { handler.removeCallbacks(pollColors); web.onPause(); super.onPause() }
+    // A playing recitation is the page's own audio: pausing the WebView would stop it when the app goes to the background
+    override fun onPause() { handler.removeCallbacks(pollColors); if (!QuranService.playing) web.onPause(); super.onPause() }
 
     override fun onDestroy() {
+        if (Page.web === web) { Page.web = null; QuranService.stop() } // the page that played it is gone
         root.removeAllViews()
         web.destroy()
         super.onDestroy()

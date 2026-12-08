@@ -6,4 +6,9 @@
     <string name="retry">Try again</string>
     <string name="channel_alerts">Adhan and alerts</string>
     <string name="stop">Stop</string>
+    <string name="channel_quran">Quran player</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
 </resources>
