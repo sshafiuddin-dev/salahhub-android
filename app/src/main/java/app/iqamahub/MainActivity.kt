@@ -20,6 +20,7 @@ import android.view.WindowInsets
 import android.window.OnBackInvokedDispatcher
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -30,6 +31,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import app.iqamahub.alarms.Alarms
 import app.iqamahub.quran.QuranService
 
@@ -44,6 +46,8 @@ class MainActivity : Activity() {
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var pendingGeoOrigin: String? = null
+    private var filePick: ValueCallback<Array<Uri>>? = null // the page's file input waiting for the picker
+    private var pendingSave: String? = null // a backup waiting for Android's Save screen
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
     private var mainFrameFailed = false
     private var insetTop = 0
@@ -219,6 +223,19 @@ class MainActivity : Activity() {
     }
 
     private inner class Chrome : WebChromeClient() {
+        // A file input on the page (Restore a backup): Android's own picker; WebView has none by itself
+        override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+            filePick?.onReceiveValue(null) // a picker left open: that input gets nothing
+            filePick = callback
+            return try {
+                startActivityForResult(params.createIntent(), REQ_PICK)
+                true
+            } catch (e: Exception) {
+                filePick = null
+                false
+            }
+        }
+
         override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback) {
             if (!UrlPolicy.isAppOrigin(origin)) { callback.invoke(origin, false, false); return }
             val granted = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -263,6 +280,22 @@ class MainActivity : Activity() {
         }
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQ_PICK -> { filePick?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data)); filePick = null }
+            REQ_SAVE -> {
+                val text = pendingSave
+                pendingSave = null
+                val uri = data?.data
+                if (resultCode != RESULT_OK || uri == null || text == null) return // Save was cancelled
+                val ok = try { contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } != null } catch (e: Exception) { false }
+                Toast.makeText(this, if (ok) R.string.backup_saved else R.string.backup_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQ_LOCATION) return
@@ -284,6 +317,18 @@ class MainActivity : Activity() {
                 if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
                 Alarms.save(this@MainActivity, json)
                 askNotifications()
+            }
+        }
+
+        /** Save a backup (Settings, About): Android's own Save screen, as a WebView cannot download a file the page made. */
+        @JavascriptInterface
+        fun saveFile(name: String, text: String) {
+            if (text.length > 5_000_000) return
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                pendingSave = text
+                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                    .putExtra(Intent.EXTRA_TITLE, name.filter { it.isLetterOrDigit() || it in "-_. " }.take(80)), REQ_SAVE)
             }
         }
 
@@ -335,5 +380,5 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private companion object { const val REQ_LOCATION = 1; const val REQ_NOTIFY = 2 }
+    private companion object { const val REQ_LOCATION = 1; const val REQ_NOTIFY = 2; const val REQ_PICK = 3; const val REQ_SAVE = 4 }
 }

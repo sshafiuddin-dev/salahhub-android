@@ -6,6 +6,8 @@
     <string name="retry">Try again</string>
     <string name="channel_alerts">Adhan and alerts</string>
     <string name="stop">Stop</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_failed">The backup could not be saved there</string>
     <string name="channel_quran">Quran player</string>
     <string name="widget_next">Next prayer</string>
     <string name="widget_day">Today\'s prayers</string>
