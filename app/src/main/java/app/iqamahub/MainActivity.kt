@@ -33,6 +33,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import app.iqamahub.alarms.Alarms
+import app.iqamahub.alarms.Silence
 import app.iqamahub.car.CarService
 import app.iqamahub.quran.QuranService
 
@@ -338,6 +339,19 @@ class MainActivity : Activity() {
         fun quranStore(json: String) {
             if (json.length > 2_000_000) return
             runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) CarService.saveLibrary(this@MainActivity, json) }
+        }
+
+        /** Whether the phone may be put on Silent or Do Not Disturb for salah (Settings, Adhan and alerts). A yes or no only. */
+        @JavascriptInterface
+        fun silenceAccess(): Boolean = Silence.allowed(this@MainActivity)
+
+        /** Opens Android's Do Not Disturb access list, where the user allows IqamaHub. */
+        @JavascriptInterface
+        fun askSilenceAccess() {
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                try { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } catch (e: Exception) {}
+            }
         }
 
         /** The page's Quran player says what is playing, for the media notification and lock screen (QuranService). */

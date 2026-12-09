@@ -39,6 +39,7 @@ object Alarms {
     fun save(ctx: Context, json: String) {
         prefs(ctx).edit().putString(PLAN, json).apply()
         schedule(ctx)
+        Silence.save(ctx, json) // the same hand-over says when to quiet the phone for salah
         Weather.fromPage(ctx, json) // the page's weather reading, fresher than the hourly fetch
         Widgets.update(ctx) // the same hand-over carries the widgets' prayer times, cards and Ramadan date
     }

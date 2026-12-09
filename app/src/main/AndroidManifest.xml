@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Silent or Do Not Disturb for salah, when the user allows it (Silence) -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <!-- One app for phone, tablet and Android TV: none of these hardware features is required. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
