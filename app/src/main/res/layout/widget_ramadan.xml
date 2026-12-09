@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ramadan widget: "Ramadan in 62 days" (or the day of Ramadan), and before it the dua to reach it, as on the page. Drawn by Widgets.kt -->
+<!-- Ramadan widget: "Ramadan in 62 days" (or the day of Ramadan), and under it the page's dua or reminder (the dua to reach it, Zakat al-Fitr, the Eid greeting, Shawwal) with its source. Drawn by Widgets.kt -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget"
     android:layout_width="match_parent"
@@ -17,4 +17,6 @@
         android:gravity="center" android:textColor="@color/muted" android:textSize="13sp" android:textStyle="italic" />
     <TextView android:id="@+id/rm_en" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:gravity="center" android:textColor="@color/ink" android:textSize="13sp" />
+    <TextView android:id="@+id/rm_src" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="2dp" android:gravity="center" android:textColor="@color/muted" android:textSize="11sp" />
 </LinearLayout>

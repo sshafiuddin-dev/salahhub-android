@@ -21,4 +21,7 @@
     <TextView android:id="@+id/rm_en" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:gravity="center" android:textColor="@color/w_white_ink" android:textSize="13sp"
             android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    <TextView android:id="@+id/rm_src" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="2dp" android:gravity="center" android:textColor="@color/w_white_muted" android:textSize="11sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
 </LinearLayout>

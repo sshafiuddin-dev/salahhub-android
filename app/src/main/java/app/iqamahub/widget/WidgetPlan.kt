@@ -7,7 +7,10 @@ import kotlin.math.roundToInt
 
 /** A prayer as the page shows it: moments in ms since 1970, and the times as the page writes them ("5:47 AM"). */
 data class Row(val name: String, val adhan: Long, val iqama: Long?, val a: String, val i: String)
-data class Day(val label: String, val rows: List<Row>, val cards: List<Card> = emptyList())
+data class Day(val label: String, val rows: List<Row>, val cards: List<Card> = emptyList(), val rm: RmLine? = null, val rmEve: RmLine? = null)
+
+/** The page's Ramadan lines for a day (app.js rmFor): the big line, and under it a dua or reminder with its source. */
+data class RmLine(val text: String, val ar: String, val tr: String, val en: String, val src: String)
 
 /** A card in the stack: "Dua for today" or "Hadith of the day", as the page picked it for that day. */
 data class Card(val kind: String, val ar: String, val en: String, val src: String)
@@ -30,13 +33,15 @@ object WidgetPlan {
                 val d = list.getJSONObject(i)
                 val rows = d.getJSONArray("rows")
                 val cards = d.optJSONArray("cards")
+                val rm = d.optJSONObject("rm")
+                val line = { o: JSONObject? -> o?.let { RmLine(it.optString("text"), it.optString("ar"), it.optString("tr"), it.optString("en"), it.optString("src")) } }
                 Day(d.optString("label"), (0 until rows.length()).map { j ->
                     val r = rows.getJSONObject(j)
                     Row(r.optString("name"), r.getLong("adhan"), if (r.isNull("iqama")) null else r.getLong("iqama"), r.optString("a"), r.optString("i"))
                 }, (0 until (cards?.length() ?: 0)).map { j ->
                     val c = cards!!.getJSONObject(j)
                     Card(c.optString("kind"), c.optString("ar"), c.optString("en"), c.optString("src"))
-                })
+                }, line(rm), line(rm?.optJSONObject("eve")))
             }
         } catch (e: Exception) {
             emptyList()
@@ -54,6 +59,13 @@ object WidgetPlan {
 
     /** The day [now] falls on: the first whose last prayer is not before [startOfToday] (ms), or null past the page's days. */
     fun today(days: List<Day>, startOfToday: Long): Day? = days.firstOrNull { d -> d.rows.lastOrNull()?.let { it.adhan >= startOfToday } == true }
+
+    /** The page's Ramadan lines for [day] at [now]: from its Maghrib, the evening ones if it has them ("Eid al-Fitr tomorrow"). */
+    fun rmNow(day: Day?, now: Long): RmLine? {
+        val d = day ?: return null
+        val maghrib = d.rows.firstOrNull { it.name == "Maghrib" }?.adhan
+        return if (d.rmEve != null && maghrib != null && now >= maghrib) d.rmEve else d.rm
+    }
 
     fun ramadan(json: String?): Ramadan? = try {
         val o = JSONObject(json ?: "").getJSONObject("ramadan")

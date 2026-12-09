@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -126,11 +128,11 @@ class CarService : MediaBrowserService() {
     override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaBrowser.MediaItem>>) {
         when (parentId) {
             ROOT -> result.sendResult(mutableListOf(
-                item(NEXT, "Next prayer and weather", "Read aloud", playable = true),
-                item(TIMES, "Prayer times", "Today's adhan and iqama", playable = false),
-                item("fav", "Quran: favourites", "Your favourite recitations and reciters", playable = false),
-                item("lists", "Quran: playlists", "Your playlists", playable = false),
-                item("rec", "Quran: reciters", "Every reciter, A to Z", playable = false),
+                item(NEXT, "Next prayer and weather", "Read aloud", playable = true, icon = R.drawable.ic_car_speak),
+                item(TIMES, "Prayer times", "Today's adhan and iqama", playable = false, icon = R.drawable.ic_car_clock),
+                item("fav", "Quran: favourites", "Your favourite recitations and reciters", playable = false, icon = R.drawable.ic_car_star),
+                item("lists", "Quran: playlists", "Your playlists", playable = false, icon = R.drawable.ic_car_list),
+                item("rec", "Quran: reciters", "Every reciter, A to Z", playable = false, icon = R.drawable.ic_car_mic),
             ))
             TIMES -> result.sendResult((today()?.rows.orEmpty()).mapIndexed { i, r ->
                 item("$ROW$i", r.name, if (r.i.isNotEmpty() && r.i != r.a) "${r.a} · iqama ${r.i}" else r.a, playable = true)
@@ -169,10 +171,16 @@ class CarService : MediaBrowserService() {
         return try { CarQuran.catalog(s, r, w).also { catalog = it } } catch (e: Exception) { null }
     }
 
+    // The car takes a row's icon as a picture: the app's drawing, made into one at the size Android Auto asks for (128 px)
+    private val icons = HashMap<Int, Bitmap>()
+    private fun bitmap(res: Int): Bitmap = icons.getOrPut(res) {
+        Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888).also { b -> getDrawable(res)!!.apply { setBounds(0, 0, 128, 128); draw(Canvas(b)) } }
+    }
+
     private fun today() = WidgetPlan.today(WidgetPlan.days(Alarms.plan(this)), LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())
 
-    private fun item(id: String, title: String, sub: String, playable: Boolean) = MediaBrowser.MediaItem(
-        MediaDescription.Builder().setMediaId(id).setTitle(title).setSubtitle(sub).build(),
+    private fun item(id: String, title: String, sub: String, playable: Boolean, icon: Int? = null) = MediaBrowser.MediaItem(
+        MediaDescription.Builder().setMediaId(id).setTitle(title).setSubtitle(sub).apply { icon?.let { setIconBitmap(bitmap(it)) } }.build(),
         if (playable) MediaBrowser.MediaItem.FLAG_PLAYABLE else MediaBrowser.MediaItem.FLAG_BROWSABLE)
 
     private fun play(id: String) {
