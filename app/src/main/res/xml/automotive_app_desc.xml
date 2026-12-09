@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tells Android Auto that IqamaHub is a media app (CarService) -->
+<automotiveApp>
+    <uses name="media" />
+</automotiveApp>

@@ -48,3 +48,14 @@ JDK 17, Android SDK 36, Gradle 8.13: `gradle testDebugUnitTest assembleDebug`. (
 ## Sounds
 
 `app/src/main/assets/audio/` holds the web app's own alert sounds, copied unchanged from its `audio/` folder: the adhan recordings bundled with the open-source [Adhan Clock](https://github.com/adhanclock/PWA), and hisnmuslim.com's Bismillah recording (only 5.5 to 6.6 s plays). `beep.wav` is made by `node tools/make-beep.mjs /path/to/salahhub` from the web app's `beepWav()`. See the web app's `CREDITS.md`.
+
+## Android Auto
+
+IqamaHub shows in Android Auto as a media app (`car/CarService.kt`): **Next prayer and weather** and **Prayer times**, read aloud through the car. Alerts ring through the car as on the phone.
+
+Android Auto only lists apps installed from the Play Store, so for this sideloaded app turn on unknown sources once, on the phone:
+
+1. Open **Settings → Apps → Android Auto → Additional settings in the app** (on some phones: open Android Auto from Settings → Connected devices).
+2. Scroll to **Version** and tap it ten times, then confirm, to turn on developer settings.
+3. Tap **⋮ → Developer settings**, and turn on **Unknown sources**.
+4. Unplug and plug the phone back in. In the car, tap the apps grid, then **Customize launcher** if IqamaHub is not shown.
