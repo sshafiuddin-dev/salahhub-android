@@ -1,0 +1,59 @@
+package app.iqamahub.car
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CarQuranTest {
+    // mp3quran's three lists, cut down: two reciters, one with two recitations in two riwayat
+    private val c = CarQuran.catalog(
+        """{"suwar":[{"id":1,"name":"Al-Fatihah"},{"id":2,"name":"Al-Baqarah"},{"id":112,"name":"Al-Ikhlas"},{"id":12,"name":"Yusuf"}]}""",
+        """{"reciters":[
+          {"id":10,"name":"Mishary Alafasi","letter":"M","moshaf":[
+            {"id":101,"name":"Rewayat Hafs A'n Assem - Murattal","server":"http://server8.mp3quran.net/afs","surah_list":"1,2,112,12","rewaya_id":1},
+            {"id":102,"name":"Rewayat Warsh A'n Nafi' - Murattal","server":"https://server8.mp3quran.net/afs_warsh/","surah_list":"1","rewaya_id":2}]},
+          {"id":20,"name":"Abdulbasit","letter":"A","moshaf":[
+            {"id":201,"name":"Rewayat Hafs A'n Assem - Mujawwad","server":"https://server7.mp3quran.net/basit/","surah_list":"1,112","rewaya_id":1}]},
+          {"id":30,"name":"No files","moshaf":[{"id":301,"name":"x","server":"","surah_list":"1","rewaya_id":1}]}]}""",
+        """{"riwayat":[{"id":1,"name":"Rewayat Hafs A'n Assem"},{"id":2,"name":"Rewayat Warsh A'n Nafi'"}]}""")
+    private val lib = CarQuran.library("""{"favR":[20],"favT":["101:2","999:1"],"riwaya":"hafs",
+        "lists":[{"id":"a1","name":"Morning","tracks":["101:1","201:112"]},{"id":"b2","name":"Short","kind":"surahs","riwaya":null,"surahs":[12,112]}]}""")
+
+    @Test fun readsTheListsAsTheWebAppDoes() {
+        assertEquals(1, c.hafs)
+        assertEquals(listOf("Abdulbasit", "Mishary Alafasi"), c.reciters.map { it.name }) // sorted, the one with no files left out
+        assertEquals("Hafs A'n Assem · Murattal", c.moshaf.getValue(101).style)
+        assertEquals("https://server8.mp3quran.net/afs/112.mp3", CarQuran.track(c, "101:112")!!.url) // https, slash, 3 digits
+    }
+
+    @Test fun favouritesAndPlaylists() {
+        assertEquals(listOf("fav/t:101:2", "fav/r:20"), CarQuran.children(c, lib, "fav").map { it.id }) // an unknown track is left out
+        assertEquals(listOf("2. Al-Baqarah"), CarQuran.children(c, lib, "fav").filter { it.playable }.map { it.title })
+        assertEquals(listOf("list:a1/t:101:1", "list:a1/t:201:112"), CarQuran.children(c, lib, "list:a1").map { it.id })
+        assertEquals(listOf("list:b2/s:12", "list:b2/s:112"), CarQuran.children(c, lib, "list:b2").map { it.id })
+    }
+
+    @Test fun recitersByLetterInTheChosenRiwayah() {
+        assertEquals(listOf("rec/A", "rec/M"), CarQuran.children(c, lib, "rec").map { it.id })
+        // Hafs chosen: Mishary's Warsh is not listed, so his one Hafs recitation opens straight to its surahs
+        assertEquals(4, CarQuran.children(c, lib, "r:10").size)
+        assertTrue(CarQuran.children(c, lib, "r:10").all { it.playable })
+        // as a favourite, all of a reciter's recitations
+        assertEquals(2, CarQuran.children(c, lib, "fav/r:20").size) // his one recitation, straight to its 2 surahs
+    }
+
+    @Test fun queuesFromThePlayedItemOn() {
+        val (q, at) = CarQuran.queue(c, lib, "m:101/t:101:112")
+        assertEquals(listOf("101:1", "101:2", "101:12", "101:112"), q.map { it.id })
+        assertEquals(3, at)
+        val (l, i) = CarQuran.queue(c, lib, "list:a1/t:201:112")
+        assertEquals(listOf("101:1", "201:112") to 1, l.map { it.id } to i)
+    }
+
+    @Test fun aSurahPlaylistPicksAFavouriteReciterWhenOneHasIt() {
+        // Yusuf: only Mishary has it; Al-Ikhlas: Abdulbasit is a favourite, so he is picked over Mishary
+        val (q, at) = CarQuran.queue(c, lib, "list:b2/s:112") { it.first() }
+        assertEquals(listOf("101:12", "201:112"), q.map { it.id })
+        assertEquals(1, at)
+    }
+}
