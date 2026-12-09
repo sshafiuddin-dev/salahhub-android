@@ -33,6 +33,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import app.iqamahub.alarms.Alarms
+import app.iqamahub.car.CarService
 import app.iqamahub.quran.QuranService
 
 /**
@@ -330,6 +331,13 @@ class MainActivity : Activity() {
                 startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
                     .putExtra(Intent.EXTRA_TITLE, name.filter { it.isLetterOrDigit() || it in "-_. " }.take(80)), REQ_SAVE)
             }
+        }
+
+        /** The page's Quran favourites, playlists and riwayah (quran.js toApp), for the Quran in the car (CarService). */
+        @JavascriptInterface
+        fun quranStore(json: String) {
+            if (json.length > 2_000_000) return
+            runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) CarService.saveLibrary(this@MainActivity, json) }
         }
 
         /** The page's Quran player says what is playing, for the media notification and lock screen (QuranService). */
