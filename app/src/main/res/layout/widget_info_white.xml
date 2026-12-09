@@ -29,55 +29,15 @@
         android:layout_marginTop="2dp" android:maxLines="1" android:ellipsize="end" android:textColor="@color/w_white_muted" android:textSize="13sp"
             android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
 
-    <LinearLayout
-        android:id="@+id/card1"
+    <ListView
+        android:id="@+id/list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
         android:layout_weight="1"
-        android:background="@drawable/widget_card_bg_white"
-        android:orientation="vertical"
-        android:padding="10dp">
-
-        <TextView android:id="@+id/kind1" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/w_white_accent" android:textSize="12sp"
-            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
-        <TextView android:id="@+id/ar1" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="end" android:maxLines="2"
-            android:textColor="@color/w_white_ink" android:textDirection="rtl" android:textSize="16sp"
-            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
-        <TextView android:id="@+id/en1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-            android:layout_marginTop="2dp" android:ellipsize="end" android:textColor="@color/w_white_ink" android:textSize="13sp"
-            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
-        <TextView android:id="@+id/src1" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:ellipsize="end" android:maxLines="1" android:textColor="@color/w_white_muted" android:textSize="11sp"
-            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/card2"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:layout_weight="1"
-        android:background="@drawable/widget_card_bg"
-        android:orientation="vertical"
-        android:padding="10dp">
-
-        <TextView android:id="@+id/kind2" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/w_white_accent" android:textSize="12sp"
-            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
-        <TextView android:id="@+id/ar2" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="2dp" android:ellipsize="end" android:gravity="end" android:maxLines="2"
-            android:textColor="@color/w_white_ink" android:textDirection="rtl" android:textSize="16sp"
-            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
-        <TextView android:id="@+id/en2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-            android:layout_marginTop="2dp" android:ellipsize="end" android:textColor="@color/w_white_ink" android:textSize="13sp"
-            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
-        <TextView android:id="@+id/src2" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:ellipsize="end" android:maxLines="1" android:textColor="@color/w_white_muted" android:textSize="11sp"
-            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
-    </LinearLayout>
+        android:divider="@android:color/transparent"
+        android:dividerHeight="8dp"
+        android:scrollbars="none" />
 
     <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:gravity="center" android:text="@string/widget_open" android:textColor="@color/w_white_muted" android:textSize="13sp"
