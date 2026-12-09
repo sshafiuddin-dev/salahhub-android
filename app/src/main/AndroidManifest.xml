@@ -40,6 +40,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+            <!-- "Hey Google, play IqamaHub" in the car: the request itself goes to CarService (onPlayFromSearch) -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- exported for the system's restart and clock-change broadcasts; see AlarmReceiver for why that is safe -->

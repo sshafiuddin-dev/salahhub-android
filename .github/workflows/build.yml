@@ -45,6 +45,15 @@ jobs:
       - name: Unit tests and lint
         run: gradle --no-daemon testDebugUnitTest lintDebug -PversionCode=${{ github.run_number }} -PversionName=$VERSION
 
+      # When lint fails the log shows only its first error: keep the whole report to download
+      - name: Lint report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          archive: false
+          if-no-files-found: ignore
+
       # Named with its version, and uploaded unzipped below, so the phone can download and install it straight away
       - name: Debug APK
         run: |

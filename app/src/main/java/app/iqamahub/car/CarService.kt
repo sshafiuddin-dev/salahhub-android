@@ -43,6 +43,7 @@ class CarService : MediaBrowserService() {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) = play(mediaId)
                 override fun onPlay() = play(NEXT) // the car's Play with nothing chosen: the next prayer
+                override fun onPlayFromSearch(query: String?, extras: Bundle?) = play(NEXT) // "play IqamaHub" by voice: the same
                 override fun onPause() = stopSpeaking()
                 override fun onStop() = stopSpeaking()
             })
