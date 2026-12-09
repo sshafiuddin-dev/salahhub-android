@@ -7,6 +7,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
@@ -49,12 +51,12 @@ class RamadanWidget : AppWidgetProvider() {
 }
 
 /** A widget's look, picked on the setup screen (WidgetSetup): its layouts and the colours for the next prayer's row. */
-enum class Style(val next: Int, val day: Int, val info: Int, val ramadan: Int, val ink: Int, val accent: Int, val rowOn: Int) {
-    PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_ramadan,
+enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val ink: Int, val accent: Int, val rowOn: Int) {
+    PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_card, R.layout.widget_ramadan,
         R.color.ink, R.color.accent, R.drawable.widget_row_on),
-    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.layout.widget_info_white, R.layout.widget_ramadan_white,
+    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.layout.widget_info_white, R.layout.widget_card_white, R.layout.widget_ramadan_white,
         R.color.w_white_ink, R.color.w_white_accent, R.drawable.widget_row_on_white),
-    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_ramadan_dark,
+    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_card_dark, R.layout.widget_ramadan_dark,
         R.color.w_dark_ink, R.color.w_dark_accent, R.drawable.widget_row_on_dark),
 }
 
@@ -68,8 +70,6 @@ object Widgets {
     private val NAMES = intArrayOf(R.id.name0, R.id.name1, R.id.name2, R.id.name3, R.id.name4, R.id.name5)
     private val ADHANS = intArrayOf(R.id.adhan0, R.id.adhan1, R.id.adhan2, R.id.adhan3, R.id.adhan4, R.id.adhan5)
     private val IQAMAS = intArrayOf(R.id.iqama0, R.id.iqama1, R.id.iqama2, R.id.iqama3, R.id.iqama4, R.id.iqama5)
-    // each card: the card, what it is, the Arabic, the English, the source
-    private val CARDS = listOf(intArrayOf(R.id.card1, R.id.kind1, R.id.ar1, R.id.en1, R.id.src1), intArrayOf(R.id.card2, R.id.kind2, R.id.ar2, R.id.en2, R.id.src2))
     private val ROWS = intArrayOf(R.id.row0, R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5)
 
     // Each widget's look, kept where it can be read before the phone is first unlocked (as the alerts are, see Alarms)
@@ -93,7 +93,6 @@ object Widgets {
         val days = WidgetPlan.days(plan)
         val next = WidgetPlan.next(days, now)
         val today = LocalDate.now()
-        val cards = WidgetPlan.today(days, today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())?.cards.orEmpty()
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         for (id in small) wm.updateAppWidget(id, RemoteViews(ctx.packageName, style(ctx, id).next).also { head(ctx, it, next, now, open) })
         for (id in wide) wm.updateAppWidget(id, style(ctx, id).let { st -> RemoteViews(ctx.packageName, st.day).also { v ->
@@ -118,14 +117,15 @@ object Widgets {
             val wx = Weather.line(ctx)
             v.setTextViewText(R.id.weather, wx.orEmpty())
             v.setViewVisibility(R.id.weather, if (wx == null) View.GONE else View.VISIBLE)
-            // the dua and the hadith, one above the other (a widget's only swipeable stack fans its cards over each other)
-            for ((i, ids) in CARDS.withIndex()) {
-                val c = cards.getOrNull(i)
-                v.setViewVisibility(ids[0], if (c == null) View.GONE else View.VISIBLE)
-                if (c != null) for ((t, text) in ids.drop(1).zip(listOf(c.kind, c.ar, c.en, c.src))) v.setTextViewText(t, text)
-            }
-            v.setViewVisibility(R.id.empty, if (cards.isEmpty()) View.VISIBLE else View.GONE)
+            // the dua and the hadith in full, in a list that scrolls (CardsService); the data URI keeps each widget's look
+            // apart, as intents that differ only in their extras count as one
+            v.setRemoteAdapter(R.id.list, Intent(ctx, CardsService::class.java).putExtra(CardsService.STYLE, st.ordinal).setData(Uri.parse("iqamahub://cards/$id/${st.ordinal}")))
+            v.setEmptyView(R.id.list, R.id.empty)
+            // a card opens to read in full: each card adds its own text to this template, which must therefore be changeable
+            v.setPendingIntentTemplate(R.id.list, PendingIntent.getActivity(ctx, 2, Intent(ctx, CardActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)))
         } })
+        if (info.isNotEmpty()) wm.notifyAppWidgetViewDataChanged(info, R.id.list)
         val ramadan = WidgetPlan.ramadan(plan)
         val line = ramadan?.let { WidgetPlan.ramadanLine(it, today) }
         for (id in rm) wm.updateAppWidget(id, RemoteViews(ctx.packageName, style(ctx, id).ramadan).also { v ->

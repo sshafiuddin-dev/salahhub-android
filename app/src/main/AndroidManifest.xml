@@ -99,6 +99,20 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ramadan" />
         </receiver>
 
+        <!-- Fills InfoWidget's list of cards; only the launcher, through the system, may bind it -->
+        <service
+            android:name=".widget.CardsService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- A dua or hadith from the widget, to read in full -->
+        <activity
+            android:name=".widget.CardActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.IqamaHub" />
+
         <service
             android:name=".quran.QuranService"
             android:exported="false"

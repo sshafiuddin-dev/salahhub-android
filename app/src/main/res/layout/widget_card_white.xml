@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make-widget-layouts.mjs from widget_card.xml (white text, no card): edit that file and run it again -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/widget_card_bg_white"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView android:id="@+id/kind" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/w_white_accent" android:textSize="12sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    <TextView android:id="@+id/ar" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:gravity="end"
+        android:textColor="@color/w_white_ink" android:textDirection="rtl" android:textSize="17sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    <TextView android:id="@+id/en" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textColor="@color/w_white_ink" android:textSize="13sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+    <TextView android:id="@+id/src" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textColor="@color/w_white_muted" android:textSize="11sp"
+            android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
+</LinearLayout>

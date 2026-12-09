@@ -10,7 +10,7 @@ const LOOKS = {
   dark: { ink: 'w_dark_ink', muted: 'w_dark_muted', accent: 'w_dark_accent', shadow: 'w_dark_shadow' },
 };
 
-for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_ramadan']) {
+for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_card', 'widget_ramadan']) {
   const paper = readFileSync(new URL(`${name}.xml`, dir), 'utf8');
   for (const [look, c] of Object.entries(LOOKS)) {
     let x = paper
