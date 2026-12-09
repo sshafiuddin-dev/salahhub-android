@@ -13,6 +13,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -65,6 +66,7 @@ class QuranService : Service() {
         session = MediaSession(this, "quran").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = send("play")
+                override fun onPlayFromSearch(query: String?, extras: Bundle?) = send("play") // a voice "play ...": carry on the recitation
                 override fun onPause() = send("pause")
                 override fun onSkipToNext() = send("next")
                 override fun onSkipToPrevious() = send("prev")

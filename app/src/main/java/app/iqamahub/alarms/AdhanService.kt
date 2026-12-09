@@ -15,6 +15,7 @@ import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -76,6 +77,8 @@ class AdhanService : Service() {
             setCallback(object : MediaSession.Callback() {
                 override fun onStop() = finish()
                 override fun onPause() = finish()
+                // a voice "play ..." has nothing to play in an alert: it stops it, like the car's other buttons
+                override fun onPlayFromSearch(query: String?, extras: Bundle?) = finish()
             })
             setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f)
                 .setActions(PlaybackState.ACTION_STOP or PlaybackState.ACTION_PAUSE).build())

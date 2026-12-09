@@ -40,6 +40,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+            <!-- "Hey Google, play IqamaHub" in the car: the request itself goes to CarService (onPlayFromSearch) -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- exported for the system's restart and clock-change broadcasts; see AlarmReceiver for why that is safe -->
@@ -112,6 +117,15 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/Theme.IqamaHub" />
+
+        <!-- Android Auto: IqamaHub as a media app. Exported for the car; CarService.onGetRoot only answers Android Auto,
+             the phone's media controls and this app -->
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
+        <service android:name=".car.CarService" android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".quran.QuranService"
