@@ -126,13 +126,14 @@ object Widgets {
                 PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)))
         } })
         if (info.isNotEmpty()) wm.notifyAppWidgetViewDataChanged(info, R.id.list)
-        val ramadan = WidgetPlan.ramadan(plan)
-        val line = ramadan?.let { WidgetPlan.ramadanLine(it, today) }
+        // the page's lines for today (Zakat al-Fitr, Eid, Shawwal as on the page); past its 7 days, the app's own count to Ramadan
+        val rmLine = WidgetPlan.rmNow(WidgetPlan.today(days, today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()), now)
+            ?: WidgetPlan.ramadan(plan)?.let { r -> WidgetPlan.ramadanLine(r, today)?.let { (text, dua) ->
+                if (dua) RmLine(text, r.ar, r.tr, r.en, "") else RmLine(text, "", "", "", "") } }
         for (id in rm) wm.updateAppWidget(id, RemoteViews(ctx.packageName, style(ctx, id).ramadan).also { v ->
             v.setOnClickPendingIntent(R.id.widget, open)
-            v.setTextViewText(R.id.rm_text, line?.first ?: ctx.getString(R.string.widget_open))
-            val dua = if (line?.second == true) ramadan else null
-            for ((view, text) in listOf(R.id.rm_ar to dua?.ar, R.id.rm_tr to dua?.tr, R.id.rm_en to dua?.en)) {
+            v.setTextViewText(R.id.rm_text, rmLine?.text?.ifEmpty { null } ?: ctx.getString(R.string.widget_open))
+            for ((view, text) in listOf(R.id.rm_ar to rmLine?.ar, R.id.rm_tr to rmLine?.tr, R.id.rm_en to rmLine?.en, R.id.rm_src to rmLine?.src)) {
                 v.setTextViewText(view, text.orEmpty())
                 v.setViewVisibility(view, if (text.isNullOrEmpty()) View.GONE else View.VISIBLE)
             }

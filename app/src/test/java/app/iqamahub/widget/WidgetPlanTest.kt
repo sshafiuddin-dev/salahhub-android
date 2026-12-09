@@ -64,6 +64,16 @@ class WidgetPlanTest {
         assertNull(WidgetPlan.ramadan(null))
     }
 
+    @Test fun theLastDayOfRamadanTurnsToEidAtMaghrib() {
+        val d = WidgetPlan.days("""{"days":[{"label":"Mon, Mar 8","rows":[{"name":"Maghrib","adhan":5000,"iqama":5000,"a":"","i":""}],
+            "rm":{"text":"Ramadan, day 29","en":"Pay Zakāt al-Fiṭr before the Eid salah","src":"Bukhari 1503",
+                  "eve":{"text":"Eid al-Fitr tomorrow","en":"Pay Zakāt al-Fiṭr before the Eid salah","src":"Bukhari 1503"}}}]}""")
+        assertEquals("Ramadan, day 29", WidgetPlan.rmNow(d[0], 4999)!!.text)
+        assertEquals("Eid al-Fitr tomorrow", WidgetPlan.rmNow(d[0], 5000)!!.text)
+        assertEquals("Bukhari 1503", WidgetPlan.rmNow(d[0], 5000)!!.src)
+        assertNull(WidgetPlan.rmNow(WidgetPlan.days("""{"days":[{"label":"x","rows":[]}]}""")[0], 0)) // an older page: the app's own count
+    }
+
     @Test fun weatherIsWordedAsOnThePage() {
         assertEquals("47°F, clear · H 48° L 34°", WidgetPlan.weatherLine(47.4, "F", "clear", 48.0, 33.6))
         assertEquals("9°C", WidgetPlan.weatherLine(8.6, "C", "", null, null))
