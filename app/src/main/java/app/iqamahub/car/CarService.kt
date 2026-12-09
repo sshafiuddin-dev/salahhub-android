@@ -181,7 +181,8 @@ class CarService : MediaBrowserService() {
             id == NEXT -> { stopPlayer(); speak("Next prayer", CarText.next(WidgetPlan.next(WidgetPlan.days(Alarms.plan(this)), now), now, Weather.line(this))) }
             id.startsWith(ROW) -> { stopPlayer(); today()?.rows?.getOrNull(id.removePrefix(ROW).toIntOrNull() ?: -1)?.let { speak(it.name, CarText.row(it)) } }
             else -> thread {
-                val c = catalog() ?: return@thread main.post { speak("Quran", "The Quran list could not load. Check the phone's connection.") }
+                val c = catalog()
+                if (c == null) { main.post { speak("Quran", "The Quran list could not load. Check the phone's connection.") }; return@thread }
                 val (q, i) = CarQuran.queue(c, library(), id)
                 main.post { if (q.isNotEmpty()) { queue = q; go(i) } }
             }
