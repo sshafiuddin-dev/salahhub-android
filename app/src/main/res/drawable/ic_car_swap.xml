@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto: the Other reciter button (CarService), the web player's swap-reciter drawing, in white for the car's dark screen -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M9,11a3.5,3.5 0,1 0,0 -7a3.5,3.5 0,0 0,0 7zM3,20a6,6 0,0 1,12 0M17,4l3,3 -3,3M20,7h-4M18,14l-3,3 3,3M15,17h5" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineJoin="round" android:strokeLineCap="round" android:fillColor="#00000000" />
+</vector>

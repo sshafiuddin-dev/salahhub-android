@@ -75,6 +75,8 @@ class CarService : MediaBrowserService() {
         private const val ERROR_LABEL = "android.media.extras.ERROR_RESOLUTION_ACTION_LABEL"
         private const val ERROR_INTENT = "android.media.extras.ERROR_RESOLUTION_ACTION_INTENT"
         private const val TILE = 96 // px, a reciter's tile in a folder
+        private const val GROUP = "android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT" // rows with the same value sit under one heading
+        private const val RETRY_LIST = "retry:" // a folder that could not load, opened again
         private const val ART = 512 // px, the playing screen's artwork
         private const val ROW = "row:"
         private const val NOTE = 4
@@ -122,7 +124,7 @@ class CarService : MediaBrowserService() {
                 // the car's Play: carry on the recitation if there is one, else read the next prayer
                 // after an error it tries again; with nothing loaded it carries on the last recitation, if there is one
                 override fun onPlay() { val r = retry; when { r != null -> r(); player != null -> resume(); last() != null -> resumeLast(); else -> play(NEXT) } }
-                override fun onPlayFromSearch(query: String?, extras: Bundle?) = play(NEXT) // "play IqamaHub" by voice
+                override fun onPlayFromSearch(query: String?, extras: Bundle?) = voice(query) // "Hey Google, play Surah Al-Mulk on IqamaHub"
                 override fun onPause() { tts?.stop(); pause() }
                 override fun onStop() = stopAll()
                 override fun onSkipToNext() = go(at + 1)
@@ -180,23 +182,25 @@ class CarService : MediaBrowserService() {
 
     override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaBrowser.MediaItem>>) {
         when (parentId) {
+            // four folders, which the car shows as tabs along the top
             ROOT -> result.sendResult(mutableListOf(
-                item(NEXT, "Next prayer and weather", "Read aloud", playable = true, icon = R.drawable.ic_car_speak),
-                item(TIMES, "Prayer times", "Today's adhan and iqama", playable = false, icon = R.drawable.ic_car_clock),
-                item("fav", "Quran: favourites", "Your favourite recitations and reciters", playable = false, icon = R.drawable.ic_car_star),
-                item("lists", "Quran: playlists", "Your playlists", playable = false, icon = R.drawable.ic_car_list),
-                item("rec", "Quran: reciters", "Every reciter, A to Z", playable = false, icon = R.drawable.ic_car_mic),
+                item(TIMES, "Prayer", "The next prayer and today's times", playable = false, icon = R.drawable.ic_car_clock),
+                item("fav", "Favorites", "Your favorite surahs and reciters", playable = false, icon = R.drawable.ic_car_star),
+                item("lists", "Playlists", "Your playlists", playable = false, icon = R.drawable.ic_car_list),
+                item("rec", "Reciters", "Every reciter, A to Z", playable = false, icon = R.drawable.ic_car_mic),
             ))
             RECENT -> result.sendResult(last()?.let { l -> mutableListOf(item(RECENT, l.optString("title"), l.optString("sub"), playable = true, art = lastSurah(l))) } ?: mutableListOf())
-            TIMES -> result.sendResult((today()?.rows.orEmpty()).mapIndexed { i, r ->
-                item("$ROW$i", r.name, if (r.i.isNotEmpty() && r.i != r.a) "${r.a} · iqama ${r.i}" else r.a, playable = true)
-            }.toMutableList())
+            TIMES -> result.sendResult((listOf(nextRow()) + today()?.rows.orEmpty().mapIndexed { i, r ->
+                item("$ROW$i", r.name, if (r.i.isNotEmpty() && r.i != r.a) "Adhan ${r.a} · Iqama ${r.i}" else "Adhan ${r.a}", playable = true, icon = R.drawable.ic_car_clock)
+            }).toMutableList())
             else -> {
                 result.detach() // the reciters' lists may need fetching first
+                val folder = parentId.removePrefix(RETRY_LIST) // Try again opens the same folder, loading it afresh
                 thread {
                     val c = catalog()
-                    result.sendResult(if (c == null) mutableListOf(item("none", "The Quran list could not load", "Check the phone's connection", playable = false))
-                    else CarQuran.children(c, library(), parentId).map { node(it) }.toMutableList())
+                    result.sendResult(if (c == null) mutableListOf(item(RETRY_LIST + folder, "Try again", "The Quran list couldn't load. Check the phone's connection.", playable = false))
+                    else if (folder == "fav") favorites(c)
+                    else CarQuran.children(c, library(), folder).map { node(it) }.toMutableList())
                 }
             }
         }
@@ -241,17 +245,40 @@ class CarService : MediaBrowserService() {
             tile?.let { setIconBitmap(tile(it)) }
         }.build(), if (playable) MediaBrowser.MediaItem.FLAG_PLAYABLE else MediaBrowser.MediaItem.FLAG_BROWSABLE)
 
+    /** The Prayer tab's first row: the next prayer on screen, so it reads at a glance; tapping it reads it aloud. Updated when it comes. */
+    private fun nextRow(): MediaBrowser.MediaItem {
+        val now = System.currentTimeMillis()
+        val n = WidgetPlan.next(WidgetPlan.days(Alarms.plan(this)), now)
+        main.removeCallbacks(refreshTimes)
+        if (n == null) return item(NEXT, "Next prayer", "Open IqamaHub on your phone to update the times", playable = true, icon = R.drawable.ic_car_speak)
+        main.postDelayed(refreshTimes, n.at - now + 1_000)
+        val r = n.row
+        val sub = listOfNotNull(if (!n.iqama && r.i.isNotEmpty() && r.i != r.a) "Iqama ${r.i}" else null, Weather.line(this)?.substringBefore(" · ")).joinToString(" · ")
+        return item(NEXT, "Next: ${r.name}${if (n.iqama) " iqama" else ""} at ${if (n.iqama) r.i else r.a}", sub.ifEmpty { "Tap to hear it" }, playable = true, icon = R.drawable.ic_car_speak)
+    }
+    private val refreshTimes = Runnable { notifyChildrenChanged(TIMES) }
+
+    /** Favorites under headings: Continue (where you stopped), Surahs, Reciters. */
+    private fun favorites(c: Catalog): MutableList<MediaBrowser.MediaItem> {
+        val group = { g: String -> Bundle().apply { putString(GROUP, g) } }
+        val cont = last()?.let { l ->
+            val pos = l.optLong("pos"); val dur = l.optLong("dur")
+            item(RECENT, l.optString("title"), "${l.optString("sub").substringBefore(" · ")} · ${CarQuran.progressText(pos, dur)}", playable = true, art = lastSurah(l), extras = group("Continue"))
+        }
+        return (listOfNotNull(cont) + CarQuran.children(c, library(), "fav").map { node(it, if (it.playable) "Surahs" else "Reciters") }).toMutableList()
+    }
+
     /** A Quran row: a surah with its painting, Makki or Madani, and how far it is listened; a reciter as a tile; reciters by letter as a grid. */
-    private fun node(n: Node): MediaBrowser.MediaItem {
+    private fun node(n: Node, group: String? = null): MediaBrowser.MediaItem {
         val leaf = n.id.substringAfterLast('/')
         val s = CarQuran.surahOf(leaf)
         if (n.playable && s != null) {
             val (pos, dur) = progress(leaf.removePrefix("t:")) // a surah playlist's "s:" rows have no reciter yet, so nothing listened
             val st = CarQuran.status(pos, dur)
             val sub = (if (CarQuran.isMakki(s)) "Makki" else "Madani") + " · " + when (st) { 1 -> CarQuran.progressText(pos, dur); 2 -> "listened"; else -> n.sub }
-            return item(n.id, n.title, sub, true, art = s, extras = Bundle().apply { putInt(PLAYED, st); if (st == 1) putDouble(PLAYED_SHARE, pos.toDouble() / dur) })
+            return item(n.id, n.title, sub, true, art = s, extras = Bundle().apply { putInt(PLAYED, st); if (st == 1) putDouble(PLAYED_SHARE, pos.toDouble() / dur); group?.let { putString(GROUP, it) } })
         }
-        if (leaf.startsWith("r:")) return item(n.id, n.title, n.sub, n.playable, tile = n.title)
+        if (leaf.startsWith("r:")) return item(n.id, n.title, n.sub, n.playable, tile = n.title, extras = group?.let { Bundle().apply { putString(GROUP, it) } })
         return item(n.id, n.title, n.sub, n.playable, extras = if (n.id.startsWith("rec/")) Bundle().apply { putInt(STYLE_BROWSABLE, STYLE_GRID) } else null)
     }
 
@@ -270,6 +297,27 @@ class CarService : MediaBrowserService() {
             c.drawRoundRect(0f, 0f, TILE.toFloat(), TILE.toFloat(), TILE * .14f, TILE * .14f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CarQuran.ink(name) })
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF4EFE4.toInt(); textSize = TILE * .5f; textAlign = Paint.Align.CENTER; typeface = Typeface.SERIF }
             c.drawText(name.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "#", TILE / 2f, TILE / 2f - (p.descent() + p.ascent()) / 2, p)
+        }
+    }
+
+    /** A spoken request (CarQuran.voice): a surah, maybe by a reciter; carry on; the next prayer; or say what it did not catch. */
+    private fun voice(query: String?) {
+        if (query.isNullOrBlank()) return if (last() != null) resumeLast() else play(NEXT)
+        thread {
+            val c = catalog()
+            val v = CarQuran.voice(c, query)
+            main.post {
+                when (v) {
+                    is CarQuran.Voice.Surah -> {
+                        if (c == null) return@post error("No connection. The Quran list couldn't load. Check the phone's connection.") { voice(query) }
+                        val (q, i) = CarQuran.surahQueue(c, library(), v.n, v.reciter)
+                        if (q.isEmpty()) speak("Quran", "No recitation of that surah was found.") else { queue = q; go(i) }
+                    }
+                    CarQuran.Voice.Continue -> if (last() != null) resumeLast() else play(NEXT)
+                    CarQuran.Voice.Prayer -> play(NEXT)
+                    CarQuran.Voice.Unknown -> speak("IqamaHub", "Sorry, I didn't catch a surah in $query. Try: play Surah Al-Mulk.")
+                }
+            }
         }
     }
 
@@ -498,7 +546,7 @@ class CarService : MediaBrowserService() {
             setActiveQueueItemId(at.toLong())
             val fav = queue.getOrNull(at)?.id in library().favT
             fun button(id: String, label: Int, icon: Int) = addCustomAction(PlaybackState.CustomAction.Builder(id, getString(label), icon).build())
-            button(NEXT_RECITER, R.string.car_next_reciter, R.drawable.ic_car_mic)
+            button(NEXT_RECITER, R.string.car_next_reciter, R.drawable.ic_car_swap)
             button(FAV, if (fav) R.string.car_unfav else R.string.car_fav, if (fav) R.drawable.ic_car_heart_on else R.drawable.ic_car_heart)
             button(REPEAT, intArrayOf(R.string.car_repeat_off, R.string.car_repeat_one, R.string.car_repeat_all)[repeat],
                 intArrayOf(R.drawable.ic_car_repeat_off, R.drawable.ic_car_repeat_one, R.drawable.ic_car_repeat)[repeat])

@@ -9,9 +9,9 @@
     <string name="backup_saved">Backup saved</string>
     <string name="backup_failed">The backup could not be saved there</string>
     <string name="channel_quran">Quran player</string>
-    <string name="car_next_reciter">Next reciter</string>
-    <string name="car_fav">Favourite</string>
-    <string name="car_unfav">Remove from favourites</string>
+    <string name="car_next_reciter">Other reciter</string>
+    <string name="car_fav">Favorite</string>
+    <string name="car_unfav">Remove from favorites</string>
     <string name="car_repeat_off">Repeat: off</string>
     <string name="car_repeat_one">Repeat: this surah</string>
     <string name="car_repeat_all">Repeat: the list</string>

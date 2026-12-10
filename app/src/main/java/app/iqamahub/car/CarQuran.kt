@@ -100,6 +100,62 @@ object CarQuran {
         return track(c, "${next.id}:$s")
     }
 
+    // ---- Asking by voice: "Hey Google, play Surah Al-Mulk by Alafasi on IqamaHub" (CarService.onPlayFromSearch) ----
+    sealed class Voice {
+        data class Surah(val n: Int, val reciter: Int?) : Voice()
+        object Continue : Voice()
+        object Prayer : Voice()
+        object Unknown : Voice()
+    }
+
+    private val ARTICLES = setOf("al", "an", "at", "as", "ar", "ad", "az", "ash", "adh", "ath", "aal", "el", "ul")
+    private val FILLER = setOf("play", "surah", "surat", "sura", "soorah", "the", "quran", "chapter", "on", "iqamahub", "iqama", "hub", "please", "recitation", "of")
+    private fun words(t: String) = t.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+    /** A name as speech recognition might spell it: no article, letters only, doubled letters once ("Ya-Seen", "yasin" → "yasin", "yasen"). */
+    private fun key(ws: List<String>) = (if (ws.size > 1 && ws[0] in ARTICLES) ws.drop(1) else ws).joinToString("").replace(Regex("(.)\\1+"), "$1")
+    private fun distance(a: String, b: String): Int {
+        val d = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            var prev = d[0]; d[0] = i
+            for (j in 1..b.length) { val t = d[j]; d[j] = minOf(d[j] + 1, d[j - 1] + 1, prev + if (a[i - 1] == b[j - 1]) 0 else 1); prev = t }
+        }
+        return d[b.length]
+    }
+
+    /** What a spoken request asks for. Nothing said ("play IqamaHub"): carry on. A surah by name or number, maybe "by" a reciter. */
+    fun voice(c: Catalog?, query: String?): Voice {
+        val all = words(query ?: "")
+        if (all.isEmpty() || all.any { it in setOf("continue", "resume") } || "carry on" in all.joinToString(" ")) return Voice.Continue
+        val by = all.indexOf("by")
+        val ask = (if (by >= 0) all.take(by) else all).filter { it !in FILLER }
+        val who = if (by >= 0) all.drop(by + 1).filter { it !in FILLER } else emptyList()
+        val surah = ask.singleOrNull()?.toIntOrNull()?.takeIf { it in 1..114 } ?: c?.let { cat ->
+            val k = key(ask).takeIf { it.length >= 3 } ?: return@let null
+            cat.surahs.entries.map { (n, name) -> n to distance(k, key(words(name))) }.minByOrNull { it.second }
+                ?.takeIf { it.second <= maxOf(1, k.length / 4) }?.first // a few letters off for a long name, one for a short
+        }
+        if (surah == null) return if (ask.any { it in setOf("prayer", "prayers", "salah", "salat", "adhan", "azan", "athan", "iqamah", "times", "next") }) Voice.Prayer else Voice.Unknown
+        val reciter = if (who.isEmpty() || c == null) null else c.reciters.map { r ->
+            val name = words(r.name).map { it.replace(Regex("(.)\\1+"), "$1") }
+            r.id to who.count { w -> val x = w.replace(Regex("(.)\\1+"), "$1"); name.any { distance(x, it) <= (if (x.length > 4) 1 else 0) } }
+        }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
+        return Voice.Surah(surah, reciter)
+    }
+
+    /**
+     * What plays for a spoken surah: the reciter asked for, else a favourite reciter who has it, else any in the chosen
+     * riwayah (A to Z); their surahs from it on, as tapping it in their folder would.
+     */
+    fun surahQueue(c: Catalog, lib: Library, n: Int, reciter: Int?): Pair<List<Track>, Int> {
+        val rw = riwaya(c, lib)
+        val has = c.reciters.flatMap { r -> r.moshaf.mapNotNull { c.moshaf[it] } }.filter { n in it.surahs }
+        val inRw = has.filter { rw == null || it.rewaya == rw }
+        val ms = (if (reciter != null) has.filter { it.reciterId == reciter }.let { m -> m.filter { it in inRw }.ifEmpty { m } } else emptyList())
+            .ifEmpty { inRw.filter { it.reciterId in lib.favR } }.ifEmpty { inRw }.ifEmpty { has }.firstOrNull() ?: return emptyList<Track>() to 0
+        val tracks = ms.surahs.sorted().mapNotNull { track(c, "${ms.id}:$it") }
+        return tracks to tracks.indexOfFirst { it.id == "${ms.id}:$n" }.coerceAtLeast(0)
+    }
+
     // ---- For the car's rows and buttons (CarService) ----
     private val MADANI = setOf(2, 3, 4, 5, 8, 9, 13, 22, 24, 33, 47, 48, 49, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 76, 98, 99, 110)
     /** As the web player (quran-art.js): the Kaaba painting for a Makki surah, Masjid an-Nabawi for a Madani one. */
@@ -149,7 +205,7 @@ object CarQuran {
         val inRiwaya = { m: Moshaf -> rw == null || m.rewaya == rw }
         return when {
             parent == "fav" -> lib.favT.mapNotNull { trackNode(c, "fav", it) } +
-                lib.favR.mapNotNull { id -> c.reciters.firstOrNull { it.id == id } }.map { Node("fav/r:${it.id}", it.name, "Favourite reciter", false) }
+                lib.favR.mapNotNull { id -> c.reciters.firstOrNull { it.id == id } }.map { Node("fav/r:${it.id}", it.name, "Favorite reciter", false) }
             parent == "lists" -> lib.lists.map { Node("list:${it.id}", it.name, if (it.surahs != null) "${it.surahs.size} surahs, reciters picked for you" else "${it.tracks.size} recitations", false) }
             parent.startsWith("list:") -> lib.lists.firstOrNull { it.id == parent.removePrefix("list:") }?.let { l ->
                 l.surahs?.map { s -> Node("$parent/s:$s", "$s. ${c.surahs[s] ?: "Surah $s"}", "A reciter is picked when it plays", true) }
