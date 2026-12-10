@@ -357,7 +357,7 @@ class CarService : MediaBrowserServiceCompat() {
             id == NEXT -> { stopPlayer(); speak("Next prayer", CarText.next(WidgetPlan.next(WidgetPlan.days(Alarms.plan(this)), now), now, Weather.line(this))) }
             id == RECENT -> resumeLast()
             id.startsWith(DOWNLOAD) -> thread {
-                val c = catalog() ?: return@thread main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }
+                val c = catalog() ?: run { main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }; return@thread }
                 val n = CarFiles.download(this, keepable(c, id.removePrefix(DOWNLOAD)))
                 main.post { speak("Download for the car", if (n == 0) "These are already kept on the phone." else "Downloading $n surahs to the phone. They will play with no signal.") }
             }
