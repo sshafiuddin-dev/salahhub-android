@@ -362,7 +362,7 @@ class CarService : MediaBrowserServiceCompat() {
                 main.post { speak("Download for the car", if (n == 0) "These are already kept on the phone." else "Downloading $n surahs to the phone. They will play with no signal.") }
             }
             id.startsWith("q:") -> thread { // a search's surah: by a favourite reciter, as asking by voice
-                val c = catalog() ?: return@thread main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }
+                val c = catalog() ?: run { main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }; return@thread }
                 val (q, i) = CarQuran.surahQueue(c, library(), id.removePrefix("q:").toIntOrNull() ?: return@thread, null)
                 main.post { if (q.isNotEmpty()) { queue = q; go(i) } }
             }
