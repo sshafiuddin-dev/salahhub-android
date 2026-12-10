@@ -57,6 +57,13 @@ class CarQuranTest {
         assertEquals(emptyList<String>(), CarQuran.search(c, lib, "surah").map { it.id })
     }
 
+    @Test fun onlyRecitationFilesAreKeptForTheCar() {
+        assertTrue(CarFiles.allowed("https://server8.mp3quran.net/afs/067.mp3"))
+        assertTrue(!CarFiles.allowed("http://server8.mp3quran.net/afs/067.mp3")) // not over plain http
+        assertTrue(!CarFiles.allowed("https://mp3quran.net.evil.com/x.mp3"))
+        assertTrue(!CarFiles.allowed("https://example.com/067.mp3"))
+    }
+
     @Test fun forTheCarsRowsAndButtons() {
         assertEquals(listOf(true, false, true), listOf(1, 64, 67).map { CarQuran.isMakki(it) })
         assertEquals(64, CarQuran.surahOf("fav/t:101:64")); assertEquals(12, CarQuran.surahOf("list:b2/s:12"))

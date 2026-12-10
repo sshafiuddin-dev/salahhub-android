@@ -70,7 +70,7 @@ object CarQuran {
         Library(emptyList(), emptyList(), emptyList(), "hafs")
     }
 
-    private val TRACK = Regex("^\\d+:\\d{1,3}$")
+    val TRACK = Regex("^\\d+:\\d{1,3}$")
 
     /** The riwayah to list reciters under: the one chosen on the page ("hafs" until the page knew Hafs's id), or all. */
     private fun riwaya(c: Catalog, lib: Library): Int? = when (lib.riwaya) {

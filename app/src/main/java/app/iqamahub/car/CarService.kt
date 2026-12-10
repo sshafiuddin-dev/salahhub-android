@@ -78,6 +78,9 @@ class CarService : MediaBrowserServiceCompat() {
         private const val SEARCH_SUPPORTED = "android.media.browse.SEARCH_SUPPORTED" // the car shows its search button
         private const val GROUP = "android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT" // rows with the same value sit under one heading
         private const val RETRY_LIST = "retry:" // a folder that could not load, opened again
+        private const val DOWNLOAD = "dl:" // Download for the car, at the top of Favorites and of each playlist
+        private const val DOWNLOADED = "android.media.extra.DOWNLOAD_STATUS" // the car's small download mark on a row
+        private const val STATUS_DOWNLOADED = 2
         private const val ART = 512 // px, the playing screen's artwork
         private const val ROW = "row:"
         private const val NOTE = 4
@@ -201,7 +204,7 @@ class CarService : MediaBrowserServiceCompat() {
                     val c = catalog()
                     result.sendResult(if (c == null) mutableListOf(item(RETRY_LIST + folder, "Try again", "The Quran list couldn't load. Check the phone's connection.", playable = false))
                     else if (folder == "fav") favorites(c)
-                    else CarQuran.children(c, library(), folder).map { node(it) }.toMutableList())
+                    else (listOfNotNull(if (folder.startsWith("list:")) downloadRow(c, folder) else null) + CarQuran.children(c, library(), folder).map { node(it) }).toMutableList())
                 }
             }
         }
@@ -276,7 +279,19 @@ class CarService : MediaBrowserServiceCompat() {
             val pos = l.optLong("pos"); val dur = l.optLong("dur")
             item(RECENT, l.optString("title"), "${l.optString("sub").substringBefore(" · ")} · ${CarQuran.progressText(pos, dur)}", playable = true, art = lastSurah(l), extras = group("Continue"))
         }
-        return (listOfNotNull(cont) + CarQuran.children(c, library(), "fav").map { node(it, if (it.playable) "Surahs" else "Reciters") }).toMutableList()
+        return (listOfNotNull(cont, downloadRow(c, "fav")) + CarQuran.children(c, library(), "fav").map { node(it, if (it.playable) "Surahs" else "Reciters") }).toMutableList()
+    }
+
+    /** The recitations of a folder that can be kept: its tracks (a surah playlist's reciters are only picked when it plays). */
+    private fun keepable(c: Catalog, folder: String): List<Track> =
+        CarQuran.children(c, library(), folder).filter { it.playable && it.id.contains("t:") }.mapNotNull { CarQuran.track(c, it.id.substringAfterLast("t:")) }
+
+    /** "Download for the car · 3 of 5 kept on the phone", or nothing when the folder has nothing to keep. */
+    private fun downloadRow(c: Catalog, folder: String): MediaBrowserCompat.MediaItem? {
+        val ts = keepable(c, folder).takeIf { it.isNotEmpty() } ?: return null
+        val kept = ts.count { CarFiles.local(this, it.id) != null }
+        val sub = if (kept == ts.size) "All ${ts.size} kept on the phone · they play with no signal" else "$kept of ${ts.size} kept on the phone · works with no signal"
+        return item(DOWNLOAD + folder, "Download for the car", sub, playable = true, icon = R.drawable.ic_car_download, extras = if (folder == "fav") Bundle().apply { putString(GROUP, "Continue") } else null)
     }
 
     /** A Quran row: a surah with its painting, Makki or Madani, and how far it is listened; a reciter as a tile; reciters by letter as a grid. */
@@ -287,7 +302,11 @@ class CarService : MediaBrowserServiceCompat() {
             val (pos, dur) = progress(leaf.removePrefix("t:")) // a surah playlist's "s:" rows have no reciter yet, so nothing listened
             val st = CarQuran.status(pos, dur)
             val sub = (if (CarQuran.isMakki(s)) "Makki" else "Madani") + " · " + when (st) { 1 -> CarQuran.progressText(pos, dur); 2 -> "listened"; else -> n.sub }
-            return item(n.id, n.title, sub, true, art = s, extras = Bundle().apply { putInt(PLAYED, st); if (st == 1) putDouble(PLAYED_SHARE, pos.toDouble() / dur); group?.let { putString(GROUP, it) } })
+            val kept = leaf.startsWith("t:") && CarFiles.local(this, leaf.removePrefix("t:")) != null
+            return item(n.id, n.title, sub, true, art = s, extras = Bundle().apply {
+                putInt(PLAYED, st); if (st == 1) putDouble(PLAYED_SHARE, pos.toDouble() / dur); group?.let { putString(GROUP, it) }
+                if (kept) putLong(DOWNLOADED, STATUS_DOWNLOADED.toLong())
+            })
         }
         if (leaf.startsWith("r:")) return item(n.id, n.title, n.sub, n.playable, tile = n.title, extras = group?.let { Bundle().apply { putString(GROUP, it) } })
         return item(n.id, n.title, n.sub, n.playable, extras = if (n.id.startsWith("rec/")) Bundle().apply { putInt(STYLE_BROWSABLE, STYLE_GRID) } else null)
@@ -337,6 +356,11 @@ class CarService : MediaBrowserServiceCompat() {
         when {
             id == NEXT -> { stopPlayer(); speak("Next prayer", CarText.next(WidgetPlan.next(WidgetPlan.days(Alarms.plan(this)), now), now, Weather.line(this))) }
             id == RECENT -> resumeLast()
+            id.startsWith(DOWNLOAD) -> thread {
+                val c = catalog() ?: return@thread main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }
+                val n = CarFiles.download(this, keepable(c, id.removePrefix(DOWNLOAD)))
+                main.post { speak("Download for the car", if (n == 0) "These are already kept on the phone." else "Downloading $n surahs to the phone. They will play with no signal.") }
+            }
             id.startsWith("q:") -> thread { // a search's surah: by a favourite reciter, as asking by voice
                 val c = catalog() ?: return@thread main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }
                 val (q, i) = CarQuran.surahQueue(c, library(), id.removePrefix("q:").toIntOrNull() ?: return@thread, null)
@@ -386,7 +410,10 @@ class CarService : MediaBrowserServiceCompat() {
                 if (n < 0) { prefs(this@CarService).edit().remove("last").apply(); stopAll() } else go(n) // the end of the list: nothing to carry on
             }
             setOnErrorListener { _, _, _ -> error("Couldn't play ${t.title}. Check the phone's connection.") { go(at) }; true }
-            try { setDataSource(t.url); prepareAsync() } catch (e: Exception) { main.post { error("Couldn't play ${t.title}.") { go(at) } } }
+            // kept on the phone: plays with no signal. Otherwise it streams, and is kept for next time
+            val kept = CarFiles.local(this@CarService, t.id)
+            try { setDataSource(kept?.path ?: t.url); prepareAsync() } catch (e: Exception) { main.post { error("Couldn't play ${t.title}.") { go(at) } } }
+            if (kept == null) CarFiles.download(this@CarService, listOf(t), quiet = true)
         }
         session.setQueue(queue.mapIndexed { n, q -> MediaSessionCompat.QueueItem(MediaDescriptionCompat.Builder().setMediaId(q.id).setTitle(q.title).setSubtitle(q.sub)
             .apply { CarQuran.surahOf(q.id)?.let { setIconUri(artUri(it)) } }.build(), n.toLong()) })
