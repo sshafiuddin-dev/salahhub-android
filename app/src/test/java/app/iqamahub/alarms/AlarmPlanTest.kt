@@ -33,8 +33,8 @@ class AlarmPlanTest {
         assertEquals(2 * AlarmPlan.CARRY_DAYS, a.size)
         val fajr = PrayerTimes.minutes("ISNA", false, 2026, 12, 13, 40.38, -74.53, "America/New_York", mapOf("fajr" to 2)).getValue("fajr")!!
         val adhan = LocalDateTime.of(2026, 12, 13, 0, 0).plusMinutes(fajr.toLong()).atZone(ny).toInstant().toEpochMilli()
-        assertEquals(Alert(adhan - 600_000, "Fajr adhan in 10 minutes.", "beep"), a[0])
-        assertEquals(Alert(adhan, "Time for Fajr.", "fajr-zahrani"), a[1])
+        assertEquals(Alert(adhan - 600_000, "Fajr adhan in 10 minutes.", "beep", key = "fajr"), a[0]) // carried steps name their prayer
+        assertEquals(Alert(adhan, "Time for Fajr.", "fajr-zahrani", key = "fajr"), a[1])
     }
 
     @Test fun aClockChangeKeepsTheWallClockTime() {
