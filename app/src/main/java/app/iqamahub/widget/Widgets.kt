@@ -144,7 +144,7 @@ object Widgets {
     }
 
     // The top of both widgets: "Asr in" / "Dhuhr iqama in", a countdown the launcher ticks by itself, and the time
-    private fun head(ctx: Context, v: RemoteViews, next: Next?, now: Long, open: PendingIntent) {
+    fun head(ctx: Context, v: RemoteViews, next: Next?, now: Long, open: PendingIntent) {
         v.setOnClickPendingIntent(R.id.widget, open)
         if (next == null) {
             v.setTextViewText(R.id.what, ctx.getString(R.string.widget_open))
