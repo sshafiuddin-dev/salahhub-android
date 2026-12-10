@@ -341,6 +341,11 @@ class MainActivity : Activity() {
             runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) CarService.saveLibrary(this@MainActivity, json) }
         }
 
+        /** The app's version, and whether this is the test build, for the page's update check (app.js appUpdate). */
+        @JavascriptInterface
+        fun appInfo(): String = org.json.JSONObject().put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
+            .put("test", packageName.endsWith(".debug")).toString()
+
         /** Favourites changed with the car's heart since last asked (quran.js fromCar): track ids only, so no check of the page is needed. */
         @JavascriptInterface
         fun carFavs(): String = CarService.takeFavChanges(this@MainActivity)
