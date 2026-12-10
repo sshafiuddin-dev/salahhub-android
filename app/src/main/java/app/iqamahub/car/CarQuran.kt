@@ -156,6 +156,28 @@ object CarQuran {
         return tracks to tracks.indexOfFirst { it.id == "${ms.id}:$n" }.coerceAtLeast(0)
     }
 
+    /**
+     * The car's search: the best-matching surah (played by a favourite reciter, id "q:<surah>"), recitations of it with
+     * favourite reciters first, then reciters whose name matches. Rows are ordinary folder ids, so they play as anywhere else.
+     */
+    fun search(c: Catalog, lib: Library, query: String): List<Node> {
+        val ws = words(query).filter { it !in FILLER }
+        if (ws.isEmpty()) return emptyList()
+        val out = ArrayList<Node>()
+        (voice(c, query) as? Voice.Surah)?.let { v ->
+            val name = "${v.n}. ${c.surahs[v.n] ?: "Surah ${v.n}"}"
+            out += Node("q:${v.n}", name, "Plays by your favorite reciter", true)
+            val rw = riwaya(c, lib)
+            c.reciters.sortedBy { if (it.id in lib.favR) 0 else 1 }.flatMap { r -> r.moshaf.mapNotNull { c.moshaf[it] } }
+                .filter { v.n in it.surahs && (rw == null || it.rewaya == rw) && (v.reciter == null || it.reciterId == v.reciter) }.take(6)
+                .forEach { m -> track(c, "${m.id}:${v.n}")?.let { t -> out += Node("m:${m.id}/t:${t.id}", t.title, t.sub, true) } }
+        }
+        val names = ws.map { it.replace(Regex("(.)\\1+"), "$1") }.filter { it.length >= 3 }
+        c.reciters.filter { r -> val rn = words(r.name).map { it.replace(Regex("(.)\\1+"), "$1") }; names.any { q -> rn.any { it.startsWith(q) || (q.length > 4 && distance(q, it) <= 1) } } }
+            .take(6).forEach { out += Node("r:${it.id}", it.name, "Reciter", false) }
+        return out
+    }
+
     // ---- For the car's rows and buttons (CarService) ----
     private val MADANI = setOf(2, 3, 4, 5, 8, 9, 13, 22, 24, 33, 47, 48, 49, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 76, 98, 99, 110)
     /** As the web player (quran-art.js): the Kaaba painting for a Makki surah, Masjid an-Nabawi for a Madani one. */
