@@ -108,4 +108,15 @@ class CarQuranTest {
         assertEquals(listOf("101:12", "201:112"), q.map { it.id })
         assertEquals(1, at)
     }
+
+    @Test fun carriesOnFromWhicheverPlayedLast() {
+        val car = org.json.JSONObject().put("ids", org.json.JSONArray(listOf("101:1"))).put("at", 0).put("pos", 5000).put("when", 2000)
+        val phone = { w: Long -> """{"favR":[],"last":{"id":"201:112","t":61.5,"d":120,"w":$w,"title":"112. Al-Ikhlas","sub":"Abdulbasit","queue":["201:1","201:112"]}}""" }
+        assertEquals(car, CarQuran.newerLast(car, phone(1000))) // the car played last
+        val p = CarQuran.newerLast(car, phone(3000))!! // the phone played last: in the car's form
+        assertEquals(listOf("201:1", "201:112"), (0 until 2).map { p.getJSONArray("ids").getString(it) })
+        assertEquals(1, p.getInt("at")); assertEquals(61500L, p.getLong("pos")); assertEquals(120000L, p.getLong("dur"))
+        assertEquals(car, CarQuran.newerLast(car, """{"favR":[]}""")) // a phone that never played
+        assertEquals("201:112", CarQuran.newerLast(null, phone(1))!!.getJSONArray("ids").getString(1))
+    }
 }

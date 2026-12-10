@@ -72,6 +72,21 @@ object CarQuran {
 
     val TRACK = Regex("^\\d+:\\d{1,3}$")
 
+    /**
+     * Where to carry on from: the car's own last place ([car], from CarService.keep), or the phone's Quran player's
+     * (its `last` in the page's library, [library]) when that is newer, in the car's form. Places kept before "when" count as oldest.
+     */
+    fun newerLast(car: JSONObject?, library: String?): JSONObject? {
+        val p = try { JSONObject(library ?: "").optJSONObject("last") } catch (e: Exception) { null } ?: return car
+        val id = p.optString("id").takeIf { TRACK.matches(it) } ?: return car
+        if (p.optLong("w") <= (car?.optLong("when") ?: -1L)) return car
+        val ids = (0 until (p.optJSONArray("queue")?.length() ?: 0)).mapNotNull { p.optJSONArray("queue")!!.optString(it).takeIf { s -> TRACK.matches(s) } }
+            .ifEmpty { listOf(id) }.let { if (id in it) it else listOf(id) }
+        return JSONObject().put("ids", JSONArray(ids)).put("at", ids.indexOf(id)).put("pos", (p.optDouble("t", 0.0) * 1000).toLong())
+            .put("dur", (p.optDouble("d", 0.0) * 1000).toLong()).put("title", p.optString("title")).put("sub", p.optString("sub"))
+            .put("when", p.optLong("w")).put("phone", true)
+    }
+
     /** The riwayah to list reciters under: the one chosen on the page ("hafs" until the page knew Hafs's id), or all. */
     private fun riwaya(c: Catalog, lib: Library): Int? = when (lib.riwaya) {
         "all" -> null

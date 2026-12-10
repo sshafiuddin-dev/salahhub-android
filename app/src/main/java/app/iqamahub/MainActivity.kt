@@ -367,6 +367,10 @@ class MainActivity : Activity() {
         fun appInfo(): String = org.json.JSONObject().put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
             .put("test", packageName.endsWith(".debug")).toString()
 
+        /** Where the car last stopped (track ids, place, position and time), for the Quran tab's Carry on card; "" if never. */
+        @JavascriptInterface
+        fun carLast(): String = CarService.ownLast(this@MainActivity)?.toString() ?: ""
+
         /** Favourites changed with the car's heart since last asked (quran.js fromCar): track ids only, so no check of the page is needed. */
         @JavascriptInterface
         fun carFavs(): String = CarService.takeFavChanges(this@MainActivity)

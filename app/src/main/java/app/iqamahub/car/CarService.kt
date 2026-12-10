@@ -94,6 +94,9 @@ class CarService : MediaBrowserServiceCompat() {
         /** The page's Quran library (quran.js toApp): favourites, playlists and riwayah, kept for the car. */
         fun saveLibrary(ctx: Context, json: String) = prefs(ctx).edit().putString("quran", json).apply()
 
+        /** Where the car last stopped (keep), for the phone's Carry on card; null if it never played. */
+        fun ownLast(ctx: Context): JSONObject? = try { prefs(ctx).getString("last", null)?.let { JSONObject(it) } } catch (e: Exception) { null }
+
         private const val ADHAN = "app.iqamahub.CAR_ADHAN"
 
         /** Whether the phone is connected to Android Auto now: the car app library's own check, asked of Android Auto. */
@@ -483,7 +486,7 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     // ---- Where you got to ----
-    private fun last(): JSONObject? = try { prefs(this).getString("last", null)?.let { JSONObject(it) } } catch (e: Exception) { null }
+    private fun last(): JSONObject? = CarQuran.newerLast(ownLast(this), prefs(this).getString("quran", null)) // the newer of the car's and the phone player's
     private fun lastSurah(l: JSONObject): Int? = l.optJSONArray("ids")?.optString(l.optInt("at"))?.let { CarQuran.surahOf(it) }
 
     /** How far into recitation [id] (moshaf:surah) you got, and its length, in ms; (0, 0) if never played. */
@@ -501,7 +504,7 @@ class CarService : MediaBrowserServiceCompat() {
         val prog = try { JSONObject(prefs.getString("progress", null) ?: "{}") } catch (e: Exception) { JSONObject() }
         prog.put(t.id, JSONArray().put(pos).put(dur)) // shortcut: kept for every recitation ever played, a few kB per hundred; trim if it ever grows large
         prefs.edit().putString("progress", prog.toString()).putString("last", JSONObject().put("ids", JSONArray(queue.map { it.id })).put("at", at)
-            .put("pos", pos).put("dur", dur).put("title", t.title).put("sub", t.sub).toString()).apply()
+            .put("pos", pos).put("dur", dur).put("title", t.title).put("sub", t.sub).put("when", System.currentTimeMillis()).toString()).apply()
     }
 
     /** On connecting: the last recitation shown paused where it stopped, for one tap to carry on (it does not start by itself). */
