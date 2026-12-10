@@ -53,6 +53,8 @@ JDK 17, Android SDK 36, Gradle 8.13: `gradle testDebugUnitTest assembleDebug`. (
 
 IqamaHub shows in Android Auto as a media app (`car/CarService.kt`): **Next prayer and weather** and **Prayer times**, read aloud through the car. Alerts ring through the car as on the phone.
 
+The Quran plays in the car from your favourites, playlists and every reciter, with the Kaaba painting for a Makki surah and Masjid an-Nabawi for a Madani one. The playing screen has Up next and buttons for Next reciter, Favourite, Repeat and 30 seconds back; hearts tapped there reach the phone's Quran player the next time the app is opened. Where you stopped is kept, so on connecting the car offers to carry on (paused, one tap to play), and surah rows show what is part listened. If the list or a recitation won't load, the car says so with **Try again**.
+
 Android Auto only lists apps installed from the Play Store, so for this sideloaded app turn on unknown sources once, on the phone:
 
 1. Open **Settings → Apps → Android Auto → Additional settings in the app** (on some phones: open Android Auto from Settings → Connected devices).

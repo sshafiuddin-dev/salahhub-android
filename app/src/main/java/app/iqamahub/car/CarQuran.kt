@@ -100,6 +100,47 @@ object CarQuran {
         return track(c, "${next.id}:$s")
     }
 
+    // ---- For the car's rows and buttons (CarService) ----
+    private val MADANI = setOf(2, 3, 4, 5, 8, 9, 13, 22, 24, 33, 47, 48, 49, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 76, 98, 99, 110)
+    /** As the web player (quran-art.js): the Kaaba painting for a Makki surah, Masjid an-Nabawi for a Madani one. */
+    fun isMakki(surah: Int) = surah !in MADANI
+
+    /** The surah a playable item or track id is for: "…t:<moshaf>:<surah>", "…s:<surah>" or "<moshaf>:<surah>". */
+    fun surahOf(id: String): Int? = id.substringAfterLast(':').toIntOrNull()
+
+    /** How far into a recitation: 0 not started, 1 part listened, 2 listened (the last 5% counts as the end). */
+    fun status(pos: Long, dur: Long): Int = when { dur <= 0 || pos <= 0 -> 0; pos >= dur * 0.95 -> 2; else -> 1 }
+
+    /** "6:40": minutes and seconds. */
+    fun clock(ms: Long) = (ms / 1000).let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }
+
+    /** "6:40 of 9:12", the row's part-listened line. */
+    fun progressText(pos: Long, dur: Long) = "${clock(pos)} of ${clock(dur)}"
+
+    /** What plays after track [at] of [size] ends: Repeat off (0) goes on and stops at the end; this surah (1); the list (2). -1: stop. */
+    fun after(mode: Int, at: Int, size: Int): Int = when (mode) {
+        1 -> at
+        2 -> if (size == 0) -1 else (at + 1) % size
+        else -> if (at + 1 < size) at + 1 else -1
+    }
+
+    /** A reciter tile's colour, the same as the web player's (quran-art.js artColor: FNV-1a of the lower-case name). */
+    val INKS = longArrayOf(0xFF0F6E56, 0xFF993C1D, 0xFF3C3489, 0xFF3B6D11, 0xFF72243E, 0xFF185FA5, 0xFF854F0B, 0xFF0C447C)
+    fun ink(name: String): Int {
+        var h = 2166136261L
+        for (cp in name.lowercase().codePoints()) { h = h xor cp.toLong(); h = (h * 16777619L) and 0xFFFFFFFFL }
+        return INKS[(h % INKS.size).toInt()].toInt()
+    }
+
+    /** The page's library with track [id] added to or taken out of the favourites: the car's heart. */
+    fun toggleFav(json: String?, id: String): Pair<String, Boolean> {
+        val o = try { JSONObject(json ?: "{}") } catch (e: Exception) { JSONObject() }
+        val list = o.optJSONArray("favT")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+        val on = id !in list
+        o.put("favT", JSONArray(if (on) list + id else list - id))
+        return o.toString() to on
+    }
+
     private fun trackNode(c: Catalog, prefix: String, id: String) = track(c, id)?.let { Node("$prefix/t:$id", it.title, it.sub, true) }
 
     /** The rows of a folder. */
