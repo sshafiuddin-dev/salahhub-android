@@ -319,6 +319,7 @@ class MainActivity : Activity() {
                 if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
                 Alarms.save(this@MainActivity, json)
                 askNotifications()
+                if (app.iqamahub.alarms.AlarmPlan.carRide(json)) app.iqamahub.car.RideDua.keep(this@MainActivity) // kept before the first drive
             }
         }
 

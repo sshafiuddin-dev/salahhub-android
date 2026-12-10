@@ -45,6 +45,9 @@ object AlarmPlan {
         return pick?.takeIf { it in SOUNDS && it != "beep" && it != "bismillah" } ?: if (key == "fajr") "fajr-zahrani" else "makkah"
     }
 
+    /** Whether the car plays the dua for riding on connecting: the page's switch, on unless turned off. */
+    fun carRide(json: String?): Boolean = try { JSONObject(json ?: "{}").optJSONObject("car")?.optBoolean("ride", true) ?: true } catch (e: Exception) { true }
+
     /** The five daily prayers, whose adhan the car says aloud. */
     val PRAYERS = setOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
