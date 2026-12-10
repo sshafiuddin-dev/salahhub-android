@@ -95,6 +95,19 @@ class CarService : MediaBrowserServiceCompat() {
         /** The page's Quran library (quran.js toApp): favourites, playlists and riwayah, kept for the car. */
         fun saveLibrary(ctx: Context, json: String) = prefs(ctx).edit().putString("quran", json).apply()
 
+        private const val ADHAN = "app.iqamahub.CAR_ADHAN"
+
+        /** Whether the phone is connected to Android Auto now: the car app library's own check, asked of Android Auto. */
+        fun inCar(ctx: Context): Boolean = try {
+            ctx.contentResolver.query(Uri.parse("content://androidx.car.app.connection"), arrayOf("CarConnectionState"), null, null, null)
+                ?.use { c -> c.moveToFirst() && c.getInt(0) != 0 } ?: false
+        } catch (e: Exception) { false }
+
+        /** An adhan while driving (Alarms.fire): say [text], then play [sound] through the car. */
+        fun adhan(ctx: Context, text: String, sound: String) {
+            try { ctx.startForegroundService(Intent(ctx, CarService::class.java).setAction(ADHAN).putExtra("text", text).putExtra("sound", sound)) } catch (e: Exception) {}
+        }
+
         /** Favourites changed with the car's heart since the page last asked, as [[id, on], ...]; the page takes them into its own. */
         fun takeFavChanges(ctx: Context): String {
             val p = prefs(ctx)
@@ -116,6 +129,12 @@ class CarService : MediaBrowserServiceCompat() {
     private var pausedByFocus = false
     private var repeat = 0 // 0 off, 1 this surah, 2 the list (CarQuran.after)
     private var retry: (() -> Unit)? = null // what Try again (or Play) does after an error
+    // The adhan in the car: what is said and played, the recording's player, and whether the recitation carries on after
+    private var adhanText: String? = null
+    private var adhanSound = "makkah"
+    private var adhanPlayer: MediaPlayer? = null
+    private var resumeAfter = false
+    private var adhanWaiting = false // said as soon as the speech engine has started
     // While a recitation plays, where it is is kept every few seconds: for carrying on, and the rows' part-listened bars
     private val keeper = object : Runnable { override fun run() { keep(); main.postDelayed(this, 10_000) } }
     private val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
@@ -129,8 +148,8 @@ class CarService : MediaBrowserServiceCompat() {
                 // after an error it tries again; with nothing loaded it carries on the last recitation, if there is one
                 override fun onPlay() { val r = retry; when { r != null -> r(); player != null -> resume(); last() != null -> resumeLast(); else -> play(NEXT) } }
                 override fun onPlayFromSearch(query: String?, extras: Bundle?) = voice(query) // "Hey Google, play Surah Al-Mulk on IqamaHub"
-                override fun onPause() { tts?.stop(); pause() }
-                override fun onStop() = stopAll()
+                override fun onPause() { if (adhanText != null) return endAdhan(); tts?.stop(); pause() } // Stop during the adhan: the recitation carries on
+                override fun onStop() { if (adhanText != null) endAdhan() else stopAll() }
                 override fun onSkipToNext() = go(at + 1)
                 override fun onSkipToPrevious() { if ((player?.currentPosition ?: 0) > 5_000) player?.seekTo(0) else go(at - 1) }
                 override fun onSeekTo(pos: Long) { player?.seekTo(pos.toInt()); show() }
@@ -156,16 +175,23 @@ class CarService : MediaBrowserServiceCompat() {
             tts?.setAudioAttributes(media)
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
-                override fun onDone(id: String?) = session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED))
+                override fun onDone(id: String?) { if (id == "adhan") main.post { playAdhan() } else session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED)) }
                 @Deprecated("Deprecated in Java") override fun onError(id: String?) = session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED))
             })
             pending?.let { (title, text) -> speak(title, text) }
             pending = null
+            if (adhanWaiting) main.post { sayAdhan() }
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == RETRY) { main.post { retry?.invoke() }; return START_NOT_STICKY } // the error's Try again
+        if (intent?.action == ADHAN) {
+            val text = intent.getStringExtra("text") ?: "Time for salah."
+            adhanNote(text) // at once: a service started from the background must show itself within seconds
+            main.post { announce(text, intent.getStringExtra("sound") ?: "makkah") }
+            return START_NOT_STICKY
+        }
         foreground() // started to keep a recitation playing with the phone locked
         return START_NOT_STICKY
     }
@@ -510,6 +536,65 @@ class CarService : MediaBrowserServiceCompat() {
         show()
     }
 
+    // ---- The adhan in the car ----
+    /** The recitation pauses, the car shows "Time for Asr" with the Kaaba, the time is said, then the adhan plays. */
+    private fun announce(text: String, sound: String) {
+        resumeAfter = player?.isPlaying == true || resumeAfter && adhanText != null
+        player?.takeIf { it.isPlaying }?.pause()
+        keep()
+        adhanPlayer?.release(); adhanPlayer = null
+        adhanText = text; adhanSound = sound
+        session.setMetadata(MediaMetadataCompat.Builder().putString(MediaMetadataCompat.METADATA_KEY_TITLE, text.removeSuffix("."))
+            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, if (resumeAfter) "Adhan · then your recitation carries on" else "Adhan")
+            .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, painting(1)).build())
+        session.setPlaybackState(state(PlaybackStateCompat.STATE_PLAYING))
+        if (ttsReady) sayAdhan() else adhanWaiting = true
+    }
+
+    private fun sayAdhan() {
+        adhanWaiting = false
+        val text = adhanText ?: return
+        if (!takeFocus()) return endAdhan()
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "adhan") ?: playAdhan()
+    }
+
+    private fun playAdhan() {
+        if (adhanText == null) return // stopped while it was being said
+        adhanPlayer = try {
+            MediaPlayer().apply {
+                setAudioAttributes(media)
+                assets.openFd("audio/$adhanSound.mp3").use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+                setOnCompletionListener { endAdhan() }
+                setOnErrorListener { _, _, _ -> endAdhan(); true }
+                prepare(); start()
+            }
+        } catch (e: Exception) { null }
+        if (adhanPlayer == null) endAdhan()
+    }
+
+    /** The adhan is over, or stopped: the recitation carries on if it was playing. */
+    private fun endAdhan() {
+        tts?.stop()
+        adhanPlayer?.release(); adhanPlayer = null
+        adhanText = null; adhanWaiting = false
+        val p = player
+        val t = queue.getOrNull(at)
+        if (resumeAfter && p != null && t != null) { resumeAfter = false; meta(t, try { p.duration.toLong() } catch (e: Exception) { 0L }); resume(); return }
+        resumeAfter = false
+        session.setPlaybackState(state(if (p != null) PlaybackStateCompat.STATE_PAUSED else PlaybackStateCompat.STATE_STOPPED, (try { p?.currentPosition ?: 0 } catch (e: Exception) { 0 }).toLong()))
+        if (p == null) { stopForeground(STOP_FOREGROUND_REMOVE); foregroundShown = false }
+    }
+
+    private fun adhanNote(text: String) {
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, getString(R.string.channel_quran), NotificationManager.IMPORTANCE_LOW))
+        val n = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(text.removeSuffix("."))
+            .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken.token as android.media.session.MediaSession.Token)).build()
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(NOTE, n)
+        foregroundShown = true
+    }
+
     private fun resume() {
         if (player == null || !takeFocus()) return
         pausedByFocus = false
@@ -585,7 +670,7 @@ class CarService : MediaBrowserServiceCompat() {
             PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM)
         .setState(s, position, if (s == PlaybackStateCompat.STATE_PLAYING) 1f else 0f)
         // a recitation gets its buttons beside skip (the car puts what does not fit under "…"); reading aloud does not
-        .apply { if (player != null) {
+        .apply { if (player != null && adhanText == null) {
             setActiveQueueItemId(at.toLong())
             val fav = queue.getOrNull(at)?.id in library().favT
             fun button(id: String, label: Int, icon: Int) = addCustomAction(PlaybackStateCompat.CustomAction.Builder(id, getString(label), icon).build())

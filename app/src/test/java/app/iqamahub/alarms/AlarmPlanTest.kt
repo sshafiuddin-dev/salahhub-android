@@ -54,4 +54,13 @@ class AlarmPlanTest {
         assertEquals(emptyList<Alert>(), AlarmPlan.alerts("""{"events":[],"carry":{"from":"2026-12-13","zone":"Nowhere/Here","steps":[{"key":"fajr"}]}}""", 0))
         assertEquals(emptyList<Alert>(), AlarmPlan.alerts("""{"v":1,"events":[],"carry":{"steps":[]}}""", 0))
     }
+
+    @Test fun theCarsAdhanAndAlertKinds() {
+        assertEquals("aqsa", AlarmPlan.carSound("""{"car":{"adhan":"aqsa","fajr":"fajr-afasy"}}""", "asr"))
+        assertEquals("fajr-afasy", AlarmPlan.carSound("""{"car":{"adhan":"aqsa","fajr":"fajr-afasy"}}""", "fajr"))
+        assertEquals("makkah", AlarmPlan.carSound("""{"car":{"adhan":"beep"}}""", "isha")) // a beep is not an adhan: the usual recording
+        assertEquals("fajr-zahrani", AlarmPlan.carSound(null, "fajr"))
+        val a = AlarmPlan.alerts("""{"events":[{"at":5000,"text":"Time for Asr.","sound":null,"kind":"adhan","key":"asr"}]}""", 0).single()
+        assertEquals("adhan" to "asr", a.kind to a.key)
+    }
 }
