@@ -341,6 +341,27 @@ class MainActivity : Activity() {
             runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) CarService.saveLibrary(this@MainActivity, json) }
         }
 
+        /** A download asked for in the phone's Quran player, also kept for the car (CarFiles): [{id, url, title, sub}]. Only mp3quran.net files. */
+        @JavascriptInterface
+        fun carDownload(json: String) {
+            if (json.length > 200_000) return
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                val a = try { org.json.JSONArray(json) } catch (e: Exception) { return@runOnUiThread }
+                val ts = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { app.iqamahub.car.CarQuran.TRACK.matches(it.optString("id")) }
+                    .map { app.iqamahub.car.Track(it.optString("id"), it.optString("url"), it.optString("title").take(120), it.optString("sub").take(120)) }
+                app.iqamahub.car.CarFiles.download(this@MainActivity, ts)
+            }
+        }
+
+        /** What is kept for the car, for Quran › Downloads: {count, bytes}. */
+        @JavascriptInterface
+        fun carFiles(): String = app.iqamahub.car.CarFiles.usage(this@MainActivity).let { (n, b) -> org.json.JSONObject().put("count", n).put("bytes", b).toString() }
+
+        /** Quran › Downloads › Remove all (for the car). */
+        @JavascriptInterface
+        fun carClear() { runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) app.iqamahub.car.CarFiles.clear(this@MainActivity) } }
+
         /** The app's version, and whether this is the test build, for the page's update check (app.js appUpdate). */
         @JavascriptInterface
         fun appInfo(): String = org.json.JSONObject().put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
