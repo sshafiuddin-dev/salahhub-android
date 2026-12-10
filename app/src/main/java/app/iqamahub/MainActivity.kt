@@ -388,6 +388,40 @@ class MainActivity : Activity() {
             }
         }
 
+        /**
+         * Settings › Get ready: what the phone allows that alerts and the car need. Yes or no each, and whether Android Auto
+         * is installed; nothing else about the phone.
+         */
+        @JavascriptInterface
+        fun ready(): String = org.json.JSONObject()
+            .put("notify", (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager).areNotificationsEnabled())
+            .put("exact", Build.VERSION.SDK_INT < 31 || (getSystemService(ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms())
+            .put("battery", (getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName))
+            .put("silence", Silence.allowed(this@MainActivity))
+            .put("auto", try { packageManager.getPackageInfo(AUTO, 0); true } catch (e: Exception) { false }).toString()
+
+        /** Get ready's Fix: opens the one Android screen that allows it (the page checks again when the app comes back). */
+        @SuppressLint("BatteryLife")
+        @JavascriptInterface
+        fun fixReady(what: String) {
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                val pkg = Uri.parse("package:$packageName")
+                val go = when (what) {
+                    "notify" -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                    "exact" -> if (Build.VERSION.SDK_INT >= 31) Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg) else null
+                    "battery" -> Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg) // sideloaded alarm app: asking directly is allowed
+                    "silence" -> Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                    "auto" -> packageManager.getLaunchIntentForPackage(AUTO)
+                    else -> null
+                } ?: return@runOnUiThread
+                try { startActivity(go) } catch (e: Exception) {
+                    // a phone without that screen: the app's own settings page instead
+                    try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)) } catch (e2: Exception) {}
+                }
+            }
+        }
+
         /** The page's Quran player says what is playing, for the media notification and lock screen (QuranService). */
         @JavascriptInterface
         fun media(json: String) {
@@ -436,5 +470,5 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private companion object { const val REQ_LOCATION = 1; const val REQ_NOTIFY = 2; const val REQ_PICK = 3; const val REQ_SAVE = 4 }
+    private companion object { const val AUTO = "com.google.android.projection.gearhead"; const val REQ_LOCATION = 1; const val REQ_NOTIFY = 2; const val REQ_PICK = 3; const val REQ_SAVE = 4 }
 }
