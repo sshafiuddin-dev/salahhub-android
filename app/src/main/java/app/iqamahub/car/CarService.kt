@@ -338,7 +338,7 @@ class CarService : MediaBrowserServiceCompat() {
             id == NEXT -> { stopPlayer(); speak("Next prayer", CarText.next(WidgetPlan.next(WidgetPlan.days(Alarms.plan(this)), now), now, Weather.line(this))) }
             id == RECENT -> resumeLast()
             id.startsWith("q:") -> thread { // a search's surah: by a favourite reciter, as asking by voice
-                val c = catalog() ?: return@thread main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }
+                val c = catalog() ?: run { main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }; return@thread }
                 val (q, i) = CarQuran.surahQueue(c, library(), id.removePrefix("q:").toIntOrNull() ?: return@thread, null)
                 main.post { if (q.isNotEmpty()) { queue = q; go(i) } }
             }
