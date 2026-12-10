@@ -16,20 +16,20 @@ import android.net.Uri
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.MediaDescription
-import android.media.MediaMetadata
 import android.media.MediaPlayer
-import android.media.browse.MediaBrowser
-import android.media.session.MediaSession
-import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
-import android.service.media.MediaBrowserService
+import android.support.v4.media.MediaBrowserCompat
+import android.support.v4.media.MediaDescriptionCompat
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
 import android.speech.tts.TextToSpeech
+import androidx.media.MediaBrowserServiceCompat
 import android.speech.tts.UtteranceProgressListener
 import app.iqamahub.MainActivity
 import app.iqamahub.R
@@ -55,7 +55,7 @@ import kotlin.concurrent.thread
  *   reciter, Favourite, Repeat and 30 seconds back. Where you stopped, and how far into each surah, is kept, so the car
  *   offers to carry on, and the rows show what is part listened.
  */
-class CarService : MediaBrowserService() {
+class CarService : MediaBrowserServiceCompat() {
     companion object {
         private const val ROOT = "root"
         private const val TIMES = "times"
@@ -75,6 +75,7 @@ class CarService : MediaBrowserService() {
         private const val ERROR_LABEL = "android.media.extras.ERROR_RESOLUTION_ACTION_LABEL"
         private const val ERROR_INTENT = "android.media.extras.ERROR_RESOLUTION_ACTION_INTENT"
         private const val TILE = 96 // px, a reciter's tile in a folder
+        private const val SEARCH_SUPPORTED = "android.media.browse.SEARCH_SUPPORTED" // the car shows its search button
         private const val GROUP = "android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT" // rows with the same value sit under one heading
         private const val RETRY_LIST = "retry:" // a folder that could not load, opened again
         private const val ART = 512 // px, the playing screen's artwork
@@ -98,7 +99,7 @@ class CarService : MediaBrowserService() {
         }
     }
 
-    private lateinit var session: MediaSession
+    private lateinit var session: MediaSessionCompat
     private val main = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -118,8 +119,8 @@ class CarService : MediaBrowserService() {
 
     override fun onCreate() {
         super.onCreate()
-        session = MediaSession(this, "car").apply {
-            setCallback(object : MediaSession.Callback() {
+        session = MediaSessionCompat(this, "car").apply {
+            setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) = play(mediaId)
                 // the car's Play: carry on the recitation if there is one, else read the next prayer
                 // after an error it tries again; with nothing loaded it carries on the last recitation, if there is one
@@ -140,7 +141,7 @@ class CarService : MediaBrowserService() {
                     }
                 }
             })
-            setPlaybackState(state(PlaybackState.STATE_STOPPED))
+            setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED))
             setQueueTitle("Up next")
             isActive = true
         }
@@ -152,8 +153,8 @@ class CarService : MediaBrowserService() {
             tts?.setAudioAttributes(media)
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
-                override fun onDone(id: String?) = session.setPlaybackState(state(PlaybackState.STATE_STOPPED))
-                @Deprecated("Deprecated in Java") override fun onError(id: String?) = session.setPlaybackState(state(PlaybackState.STATE_STOPPED))
+                override fun onDone(id: String?) = session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED))
+                @Deprecated("Deprecated in Java") override fun onError(id: String?) = session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED))
             })
             pending?.let { (title, text) -> speak(title, text) }
             pending = null
@@ -177,10 +178,10 @@ class CarService : MediaBrowserService() {
         if (clientUid != Process.myUid() && clientPackageName !in CALLERS) return null
         // the car asks for "recent" when it connects, to offer carrying on: the last recitation, if there is one
         if (rootHints?.getBoolean(BrowserRoot.EXTRA_RECENT) == true) return if (last() != null) BrowserRoot(RECENT, Bundle().apply { putBoolean(BrowserRoot.EXTRA_RECENT, true) }) else null
-        return BrowserRoot(ROOT, Bundle().apply { putBoolean(STYLE_SUPPORTED, true) })
+        return BrowserRoot(ROOT, Bundle().apply { putBoolean(STYLE_SUPPORTED, true); putBoolean(SEARCH_SUPPORTED, true) })
     }
 
-    override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaBrowser.MediaItem>>) {
+    override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaBrowserCompat.MediaItem>>) {
         when (parentId) {
             // four folders, which the car shows as tabs along the top
             ROOT -> result.sendResult(mutableListOf(
@@ -203,6 +204,16 @@ class CarService : MediaBrowserService() {
                     else CarQuran.children(c, library(), folder).map { node(it) }.toMutableList())
                 }
             }
+        }
+    }
+
+    /** The car's search (typed when parked, spoken while driving): the surah first, then recitations of it, then reciters. */
+    override fun onSearch(query: String, extras: Bundle?, result: Result<MutableList<MediaBrowserCompat.MediaItem>>) {
+        result.detach()
+        thread {
+            val c = catalog()
+            result.sendResult(if (c == null) mutableListOf(item(RETRY_LIST + "rec", "Try again", "The Quran list couldn't load. Check the phone's connection.", playable = false))
+            else CarQuran.search(c, library(), query).map { node(it) }.toMutableList())
         }
     }
 
@@ -239,14 +250,14 @@ class CarService : MediaBrowserService() {
 
     /** A row: [icon] a drawing of the app's, [art] a surah (its painting), [tile] a reciter's name (a coloured tile with its initial). */
     private fun item(id: String, title: String, sub: String, playable: Boolean, icon: Int? = null, art: Int? = null, tile: String? = null, extras: Bundle? = null) =
-        MediaBrowser.MediaItem(MediaDescription.Builder().setMediaId(id).setTitle(title).setSubtitle(sub).setExtras(extras).apply {
+        MediaBrowserCompat.MediaItem(MediaDescriptionCompat.Builder().setMediaId(id).setTitle(title).setSubtitle(sub).setExtras(extras).apply {
             icon?.let { setIconBitmap(bitmap(it)) }
             art?.let { setIconUri(artUri(it)) } // a picture by address: a long folder of surahs would be too big to send as pictures
             tile?.let { setIconBitmap(tile(it)) }
-        }.build(), if (playable) MediaBrowser.MediaItem.FLAG_PLAYABLE else MediaBrowser.MediaItem.FLAG_BROWSABLE)
+        }.build(), if (playable) MediaBrowserCompat.MediaItem.FLAG_PLAYABLE else MediaBrowserCompat.MediaItem.FLAG_BROWSABLE)
 
     /** The Prayer tab's first row: the next prayer on screen, so it reads at a glance; tapping it reads it aloud. Updated when it comes. */
-    private fun nextRow(): MediaBrowser.MediaItem {
+    private fun nextRow(): MediaBrowserCompat.MediaItem {
         val now = System.currentTimeMillis()
         val n = WidgetPlan.next(WidgetPlan.days(Alarms.plan(this)), now)
         main.removeCallbacks(refreshTimes)
@@ -259,7 +270,7 @@ class CarService : MediaBrowserService() {
     private val refreshTimes = Runnable { notifyChildrenChanged(TIMES) }
 
     /** Favorites under headings: Continue (where you stopped), Surahs, Reciters. */
-    private fun favorites(c: Catalog): MutableList<MediaBrowser.MediaItem> {
+    private fun favorites(c: Catalog): MutableList<MediaBrowserCompat.MediaItem> {
         val group = { g: String -> Bundle().apply { putString(GROUP, g) } }
         val cont = last()?.let { l ->
             val pos = l.optLong("pos"); val dur = l.optLong("dur")
@@ -269,7 +280,7 @@ class CarService : MediaBrowserService() {
     }
 
     /** A Quran row: a surah with its painting, Makki or Madani, and how far it is listened; a reciter as a tile; reciters by letter as a grid. */
-    private fun node(n: Node, group: String? = null): MediaBrowser.MediaItem {
+    private fun node(n: Node, group: String? = null): MediaBrowserCompat.MediaItem {
         val leaf = n.id.substringAfterLast('/')
         val s = CarQuran.surahOf(leaf)
         if (n.playable && s != null) {
@@ -326,6 +337,11 @@ class CarService : MediaBrowserService() {
         when {
             id == NEXT -> { stopPlayer(); speak("Next prayer", CarText.next(WidgetPlan.next(WidgetPlan.days(Alarms.plan(this)), now), now, Weather.line(this))) }
             id == RECENT -> resumeLast()
+            id.startsWith("q:") -> thread { // a search's surah: by a favourite reciter, as asking by voice
+                val c = catalog() ?: return@thread main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }
+                val (q, i) = CarQuran.surahQueue(c, library(), id.removePrefix("q:").toIntOrNull() ?: return@thread, null)
+                main.post { if (q.isNotEmpty()) { queue = q; go(i) } }
+            }
             id.startsWith(ROW) -> { stopPlayer(); today()?.rows?.getOrNull(id.removePrefix(ROW).toIntOrNull() ?: -1)?.let { speak(it.name, CarText.row(it)) } }
             else -> thread {
                 val c = catalog()
@@ -339,8 +355,8 @@ class CarService : MediaBrowserService() {
     // ---- Reading aloud ----
     private fun speak(title: String, text: String) {
         if (!ttsReady) { pending = title to text; return } // the engine starts up the first time; it is said as soon as it can
-        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, text).build())
-        session.setPlaybackState(state(PlaybackState.STATE_PLAYING))
+        session.setMetadata(MediaMetadataCompat.Builder().putString(MediaMetadataCompat.METADATA_KEY_TITLE, title).putString(MediaMetadataCompat.METADATA_KEY_ARTIST, text).build())
+        session.setPlaybackState(state(PlaybackStateCompat.STATE_PLAYING))
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "said")
     }
 
@@ -372,19 +388,19 @@ class CarService : MediaBrowserService() {
             setOnErrorListener { _, _, _ -> error("Couldn't play ${t.title}. Check the phone's connection.") { go(at) }; true }
             try { setDataSource(t.url); prepareAsync() } catch (e: Exception) { main.post { error("Couldn't play ${t.title}.") { go(at) } } }
         }
-        session.setQueue(queue.mapIndexed { n, q -> MediaSession.QueueItem(MediaDescription.Builder().setMediaId(q.id).setTitle(q.title).setSubtitle(q.sub)
+        session.setQueue(queue.mapIndexed { n, q -> MediaSessionCompat.QueueItem(MediaDescriptionCompat.Builder().setMediaId(q.id).setTitle(q.title).setSubtitle(q.sub)
             .apply { CarQuran.surahOf(q.id)?.let { setIconUri(artUri(it)) } }.build(), n.toLong()) })
         meta(t, null)
-        session.setPlaybackState(state(PlaybackState.STATE_BUFFERING))
+        session.setPlaybackState(state(PlaybackStateCompat.STATE_BUFFERING))
         try { startForegroundService(Intent(this, CarService::class.java)) } catch (e: Exception) {} // Android may refuse from the background; it still plays while the car is connected
     }
 
     /** What the car shows for a recitation: title, reciter, the app's picture and, once known, the length. */
     private fun meta(t: Track, duration: Long?) {
-        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, t.title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, t.sub).putString(MediaMetadata.METADATA_KEY_MEDIA_ID, t.id)
-            .apply { CarQuran.surahOf(t.id)?.let { putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, painting(it)) } }
-            .apply { if (duration != null && duration > 0) putLong(MediaMetadata.METADATA_KEY_DURATION, duration) }.build())
+        session.setMetadata(MediaMetadataCompat.Builder().putString(MediaMetadataCompat.METADATA_KEY_TITLE, t.title)
+            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, t.sub).putString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID, t.id)
+            .apply { CarQuran.surahOf(t.id)?.let { putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, painting(it)) } }
+            .apply { if (duration != null && duration > 0) putLong(MediaMetadataCompat.METADATA_KEY_DURATION, duration) }.build())
     }
 
     /** This surah by the next reciter, from its beginning (reciters' speeds differ, so the same time would land mid-ayah). */
@@ -410,8 +426,8 @@ class CarService : MediaBrowserService() {
         stopPlayer()
         retry = { retry = null; again() }
         val tryAgain = PendingIntent.getService(this, 5, Intent(this, CarService::class.java).setAction(RETRY), PendingIntent.FLAG_IMMUTABLE)
-        session.setPlaybackState(PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_STOP)
-            .setState(PlaybackState.STATE_ERROR, 0, 0f).setErrorMessage(message)
+        session.setPlaybackState(PlaybackStateCompat.Builder().setActions(PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or PlaybackStateCompat.ACTION_STOP)
+            .setState(PlaybackStateCompat.STATE_ERROR, 0, 0f).setErrorMessage(PlaybackStateCompat.ERROR_CODE_APP_ERROR, message)
             .setExtras(Bundle().apply { putString(ERROR_LABEL, getString(R.string.car_try_again)); putParcelable(ERROR_INTENT, tryAgain) }).build())
     }
 
@@ -442,10 +458,10 @@ class CarService : MediaBrowserService() {
         val l = last() ?: return
         val s = lastSurah(l) ?: return
         val pos = l.optLong("pos")
-        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, l.optString("title"))
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, "${l.optString("sub")} · Continue from ${CarQuran.clock(pos)}")
-            .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, painting(s)).putLong(MediaMetadata.METADATA_KEY_DURATION, l.optLong("dur")).build())
-        session.setPlaybackState(state(PlaybackState.STATE_PAUSED, pos))
+        session.setMetadata(MediaMetadataCompat.Builder().putString(MediaMetadataCompat.METADATA_KEY_TITLE, l.optString("title"))
+            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, "${l.optString("sub")} · Continue from ${CarQuran.clock(pos)}")
+            .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, painting(s)).putLong(MediaMetadataCompat.METADATA_KEY_DURATION, l.optLong("dur")).build())
+        session.setPlaybackState(state(PlaybackStateCompat.STATE_PAUSED, pos))
     }
 
     /** Play: the last list again, from the surah and place it stopped. */
@@ -503,7 +519,7 @@ class CarService : MediaBrowserService() {
         stopPlayer()
         focus?.let { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
         pausedByFocus = false
-        session.setPlaybackState(state(PlaybackState.STATE_STOPPED))
+        session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED))
         stopForeground(STOP_FOREGROUND_REMOVE)
         foregroundShown = false
         stopSelf() // only stops the started part: the car stays connected to the service
@@ -513,7 +529,7 @@ class CarService : MediaBrowserService() {
     private fun show() {
         val p = player ?: return
         val playing = try { p.isPlaying } catch (e: Exception) { false }
-        session.setPlaybackState(state(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, (try { p.currentPosition } catch (e: Exception) { 0 }).toLong()))
+        session.setPlaybackState(state(if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED, (try { p.currentPosition } catch (e: Exception) { 0 }).toLong()))
         if (foregroundShown) foreground()
     }
 
@@ -530,22 +546,22 @@ class CarService : MediaBrowserService() {
             .setContentText(t.sub)
             .setContentIntent(open)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken))
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken.token as android.media.session.MediaSession.Token))
             .build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(NOTE, n)
         foregroundShown = true
     }
 
-    private fun state(s: Int, position: Long = PlaybackState.PLAYBACK_POSITION_UNKNOWN) = PlaybackState.Builder()
-        .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP or
-            PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_PLAY_FROM_SEARCH or
-            PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM)
-        .setState(s, position, if (s == PlaybackState.STATE_PLAYING) 1f else 0f)
+    private fun state(s: Int, position: Long = PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN) = PlaybackStateCompat.Builder()
+        .setActions(PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or PlaybackStateCompat.ACTION_PAUSE or PlaybackStateCompat.ACTION_STOP or
+            PlaybackStateCompat.ACTION_SKIP_TO_NEXT or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or PlaybackStateCompat.ACTION_SEEK_TO or PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH or
+            PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM)
+        .setState(s, position, if (s == PlaybackStateCompat.STATE_PLAYING) 1f else 0f)
         // a recitation gets its buttons beside skip (the car puts what does not fit under "…"); reading aloud does not
         .apply { if (player != null) {
             setActiveQueueItemId(at.toLong())
             val fav = queue.getOrNull(at)?.id in library().favT
-            fun button(id: String, label: Int, icon: Int) = addCustomAction(PlaybackState.CustomAction.Builder(id, getString(label), icon).build())
+            fun button(id: String, label: Int, icon: Int) = addCustomAction(PlaybackStateCompat.CustomAction.Builder(id, getString(label), icon).build())
             button(NEXT_RECITER, R.string.car_next_reciter, R.drawable.ic_car_swap)
             button(FAV, if (fav) R.string.car_unfav else R.string.car_fav, if (fav) R.drawable.ic_car_heart_on else R.drawable.ic_car_heart)
             button(REPEAT, intArrayOf(R.string.car_repeat_off, R.string.car_repeat_one, R.string.car_repeat_all)[repeat],

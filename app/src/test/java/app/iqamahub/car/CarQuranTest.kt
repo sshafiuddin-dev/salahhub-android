@@ -50,6 +50,13 @@ class CarQuranTest {
         assertEquals("101:12", CarQuran.surahQueue(c, lib, 12, 20).let { (q, i) -> q[i].id }) // Abdulbasit has no Yusuf: someone who does
     }
 
+    @Test fun searchInTheCar() {
+        // the surah by a favourite, then recitations (favourite Abdulbasit first), then no reciter named "ikhlas"
+        assertEquals(listOf("q:112", "m:201/t:201:112", "m:101/t:101:112"), CarQuran.search(c, lib, "al ikhlas").map { it.id })
+        assertEquals(listOf("r:10"), CarQuran.search(c, lib, "mishary").map { it.id })
+        assertEquals(emptyList<String>(), CarQuran.search(c, lib, "surah").map { it.id })
+    }
+
     @Test fun forTheCarsRowsAndButtons() {
         assertEquals(listOf(true, false, true), listOf(1, 64, 67).map { CarQuran.isMakki(it) })
         assertEquals(64, CarQuran.surahOf("fav/t:101:64")); assertEquals(12, CarQuran.surahOf("list:b2/s:12"))

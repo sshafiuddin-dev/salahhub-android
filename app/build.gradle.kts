@@ -70,6 +70,7 @@ kotlin {
 }
 
 dependencies {
+    implementation("androidx.media:media:1.7.0") // MediaBrowserServiceCompat: Android Auto's search box needs it (car/CarService.kt)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // Android's own org.json is only a stub in local unit tests
 }
