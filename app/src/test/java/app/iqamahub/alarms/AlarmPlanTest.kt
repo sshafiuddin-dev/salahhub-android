@@ -70,4 +70,12 @@ class AlarmPlanTest {
         assertEquals(false, AlarmPlan.carRide("""{"car":{"ride":false}}"""))
         assertEquals(true, AlarmPlan.carRide("not json"))
     }
+
+    @Test fun alertsCarryTheArabicNameAndTheCarCanOnlySay() {
+        assertEquals("Time for Asr · العصر", AlarmPlan.noteLine(Alert(0, "Time for Asr.", null, "adhan", "asr")))
+        assertEquals("Jumu'ah khutbah in 15 minutes · الجمعة", AlarmPlan.noteLine(Alert(0, "Jumu'ah khutbah in 15 minutes.", null, "pre", "dhuhr")))
+        assertEquals("Suhoor ends in 30 minutes.", AlarmPlan.noteLine(Alert(0, "Suhoor ends in 30 minutes.", null, "suhoor", "")))
+        assertEquals(AlarmPlan.NONE, AlarmPlan.carSound("""{"car":{"adhan":"makkah","mode":"say"}}""", "asr"))
+        assertEquals("makkah", AlarmPlan.carSound("""{"car":{"adhan":"makkah","mode":"full"}}""", "asr"))
+    }
 }

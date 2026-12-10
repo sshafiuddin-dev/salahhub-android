@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var offline: LinearLayout
     private var customView: View? = null
+    private var tts: android.speech.tts.TextToSpeech? = null // Home's Read aloud (speak); started the first time it is used
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var pendingGeoOrigin: String? = null
     private var filePick: ValueCallback<Array<Uri>>? = null // the page's file input waiting for the picker
@@ -423,6 +424,18 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Home's Read aloud: says [text] (the next prayer) with the phone's voice; the WebView has no voice of its own. */
+        @JavascriptInterface
+        fun speak(text: String) {
+            if (text.length > 500) return
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                val say = { t: android.speech.tts.TextToSpeech -> t.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "next") }
+                tts?.let { say(it); return@runOnUiThread }
+                tts = android.speech.tts.TextToSpeech(this@MainActivity) { status -> if (status == android.speech.tts.TextToSpeech.SUCCESS) tts?.let(say) }
+            }
+        }
+
         /** The page's Quran player says what is playing, for the media notification and lock screen (QuranService). */
         @JavascriptInterface
         fun media(json: String) {
@@ -468,6 +481,7 @@ class MainActivity : Activity() {
         if (Page.web === web) { Page.web = null; QuranService.stop() } // the page that played it is gone
         root.removeAllViews()
         web.destroy()
+        tts?.shutdown()
         super.onDestroy()
     }
 

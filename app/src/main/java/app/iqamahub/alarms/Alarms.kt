@@ -84,9 +84,9 @@ object Alarms {
         val adhan = due.firstOrNull { it.kind == "adhan" && it.key in AlarmPlan.PRAYERS }
         if (adhan != null && app.iqamahub.car.CarService.inCar(ctx)) {
             app.iqamahub.car.CarService.adhan(ctx, adhan.text, AlarmPlan.carSound(p.getString(PLAN, null), adhan.key))
-            notify(ctx, due.joinToString("\n") { it.text })
+            notify(ctx, due.joinToString("\n") { AlarmPlan.noteLine(it) })
         } else if (due.isNotEmpty()) {
-            val text = due.joinToString("\n") { it.text }
+            val text = due.joinToString("\n") { AlarmPlan.noteLine(it) }
             // a recording takes over; a short sound only plays when nothing else is (AdhanService decides)
             val sound = due.firstOrNull { it.sound != null && it.sound !in AdhanService.SHORT }?.sound ?: due.firstNotNullOfOrNull { it.sound }
             // one notification per alert: with a sound, the player's own (with Stop), which stays as the message afterwards
