@@ -63,4 +63,11 @@ class AlarmPlanTest {
         val a = AlarmPlan.alerts("""{"events":[{"at":5000,"text":"Time for Asr.","sound":null,"kind":"adhan","key":"asr"}]}""", 0).single()
         assertEquals("adhan" to "asr", a.kind to a.key)
     }
+
+    @Test fun theRidingDuaIsOnUnlessTurnedOff() {
+        assertEquals(true, AlarmPlan.carRide(null))
+        assertEquals(true, AlarmPlan.carRide("""{"car":{"adhan":"makkah"}}"""))
+        assertEquals(false, AlarmPlan.carRide("""{"car":{"ride":false}}"""))
+        assertEquals(true, AlarmPlan.carRide("not json"))
+    }
 }
