@@ -51,6 +51,8 @@ class CarService : MediaBrowserService() {
         private const val ROOT = "root"
         private const val TIMES = "times"
         private const val NEXT = "next"
+        private const val NEXT_RECITER = "next-reciter"
+        private const val ART = 512 // px, the playing screen's artwork
         private const val ROW = "row:"
         private const val NOTE = 4
         private const val CHANNEL = "quran" // the same channel as the phone's Quran player (QuranService)
@@ -92,6 +94,7 @@ class CarService : MediaBrowserService() {
                 override fun onSkipToNext() = go(at + 1)
                 override fun onSkipToPrevious() { if ((player?.currentPosition ?: 0) > 5_000) player?.seekTo(0) else go(at - 1) }
                 override fun onSeekTo(pos: Long) { player?.seekTo(pos.toInt()); show() }
+                override fun onCustomAction(action: String, extras: Bundle?) { if (action == NEXT_RECITER) nextReciter() }
             })
             setPlaybackState(state(PlaybackState.STATE_STOPPED))
             isActive = true
@@ -171,10 +174,11 @@ class CarService : MediaBrowserService() {
         return try { CarQuran.catalog(s, r, w).also { catalog = it } } catch (e: Exception) { null }
     }
 
-    // The car takes a row's icon as a picture: the app's drawing, made into one at the size Android Auto asks for (128 px)
+    // The car takes a row's icon or a recitation's artwork as a picture: the app's drawing, made into one at the size
+    // Android Auto asks for (128 px for a row; larger for the playing screen's artwork)
     private val icons = HashMap<Int, Bitmap>()
-    private fun bitmap(res: Int): Bitmap = icons.getOrPut(res) {
-        Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888).also { b -> getDrawable(res)!!.apply { setBounds(0, 0, 128, 128); draw(Canvas(b)) } }
+    private fun bitmap(res: Int, size: Int = 128): Bitmap = icons.getOrPut(res) {
+        Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { b -> getDrawable(res)!!.apply { setBounds(0, 0, size, size); draw(Canvas(b)) } }
     }
 
     private fun today() = WidgetPlan.today(WidgetPlan.days(Alarms.plan(this)), LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())
@@ -218,15 +222,30 @@ class CarService : MediaBrowserService() {
         player = MediaPlayer().apply {
             setAudioAttributes(media)
             setWakeMode(this@CarService, PowerManager.PARTIAL_WAKE_LOCK)
-            setOnPreparedListener { it.start(); show() }
+            setOnPreparedListener { it.start(); meta(t, it.duration.toLong()); show() } // with its length, the car shows it and moves the bar
             setOnCompletionListener { go(at + 1) }
             setOnErrorListener { _, _, _ -> go(at + 1); true } // a recitation that will not play: the next one
             try { setDataSource(t.url); prepareAsync() } catch (e: Exception) { main.post { go(at + 1) } }
         }
-        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, t.title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, t.sub).putString(MediaMetadata.METADATA_KEY_MEDIA_ID, t.id).build())
+        meta(t, null)
         session.setPlaybackState(state(PlaybackState.STATE_BUFFERING))
         try { startForegroundService(Intent(this, CarService::class.java)) } catch (e: Exception) {} // Android may refuse from the background; it still plays while the car is connected
+    }
+
+    /** What the car shows for a recitation: title, reciter, the app's picture and, once known, the length. */
+    private fun meta(t: Track, duration: Long?) {
+        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, t.title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, t.sub).putString(MediaMetadata.METADATA_KEY_MEDIA_ID, t.id)
+            .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, bitmap(R.mipmap.ic_launcher, ART))
+            .apply { if (duration != null && duration > 0) putLong(MediaMetadata.METADATA_KEY_DURATION, duration) }.build())
+    }
+
+    /** This surah by the next reciter, from its beginning (reciters' speeds differ, so the same time would land mid-ayah). */
+    private fun nextReciter() {
+        val t = queue.getOrNull(at) ?: return
+        val n = CarQuran.nextReciter(catalog ?: return, library(), t.id) ?: return
+        queue = queue.toMutableList().apply { set(at, n) }
+        go(at)
     }
 
     private fun pause() {
@@ -304,5 +323,8 @@ class CarService : MediaBrowserService() {
     private fun state(s: Int, position: Long = PlaybackState.PLAYBACK_POSITION_UNKNOWN) = PlaybackState.Builder()
         .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP or
             PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_PLAY_FROM_SEARCH)
-        .setState(s, position, if (s == PlaybackState.STATE_PLAYING) 1f else 0f).build()
+        .setState(s, position, if (s == PlaybackState.STATE_PLAYING) 1f else 0f)
+        // a recitation gets a Next reciter button beside skip; reading aloud does not
+        .apply { if (player != null) addCustomAction(PlaybackState.CustomAction.Builder(NEXT_RECITER, getString(R.string.car_next_reciter), R.drawable.ic_car_mic).build()) }
+        .build()
 }
