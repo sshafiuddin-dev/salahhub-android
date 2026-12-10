@@ -33,6 +33,23 @@ class CarQuranTest {
         assertEquals(listOf("list:b2/s:12", "list:b2/s:112"), CarQuran.children(c, lib, "list:b2").map { it.id })
     }
 
+    @Test fun askingByVoice() {
+        val v = { q: String? -> CarQuran.voice(c, q) }
+        assertEquals(CarQuran.Voice.Surah(112, null), v("surah ikhlas"))
+        assertEquals(CarQuran.Voice.Surah(112, null), v("Surat Al-Ikhlaas"))
+        assertEquals(CarQuran.Voice.Surah(1, 10), v("play al fatiha by mishary"))
+        assertEquals(CarQuran.Voice.Surah(12, 20), v("yousuf by abdulbasit")) // a near spelling of the surah
+        assertEquals(CarQuran.Voice.Surah(112, null), v("112"))
+        assertEquals(CarQuran.Voice.Continue, v(""))
+        assertEquals(CarQuran.Voice.Continue, v("continue the quran"))
+        assertEquals(CarQuran.Voice.Prayer, v("next prayer"))
+        assertEquals(CarQuran.Voice.Unknown, v("pizza"))
+        // a spoken surah plays from a favourite reciter (Abdulbasit, 20) when none is named; a named one when he has it
+        assertEquals("201:112", CarQuran.surahQueue(c, lib, 112, null).let { (q, i) -> q[i].id })
+        assertEquals("101:112", CarQuran.surahQueue(c, lib, 112, 10).let { (q, i) -> q[i].id })
+        assertEquals("101:12", CarQuran.surahQueue(c, lib, 12, 20).let { (q, i) -> q[i].id }) // Abdulbasit has no Yusuf: someone who does
+    }
+
     @Test fun forTheCarsRowsAndButtons() {
         assertEquals(listOf(true, false, true), listOf(1, 64, 67).map { CarQuran.isMakki(it) })
         assertEquals(64, CarQuran.surahOf("fav/t:101:64")); assertEquals(12, CarQuran.surahOf("list:b2/s:12"))
