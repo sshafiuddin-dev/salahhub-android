@@ -30,7 +30,9 @@ Then in GitHub → this repo → Settings → Secrets and variables → Actions,
 | `KEY_ALIAS` | `iqamahub` |
 | `KEY_PASSWORD` | the key password you chose |
 
-Release: `git tag v0.1.0 && git push origin v0.1.0`. CI builds, signs and publishes the APK. Without the secrets, a tag still builds the debug APK and publishes nothing.
+Release: `git tag v0.6.0 && git push origin v0.6.0`. CI builds, signs and publishes the APK. Without the secrets, a tag still builds the debug APK and publishes nothing.
+
+Two apps, side by side: the signed release is **IqamaHub** (`app.iqamahub`), and every pull request's debug APK is **IqamaHub (test)** (`app.iqamahub.debug`, signed with the public test key in `app/debug.keystore`). They never replace each other, so trying a test build leaves the real app and its settings alone. To move settings across, use Settings › About › Back up in one and Restore in the other. Each has its own alarms, so turn alerts off in the one you don't use.
 
 ## Build locally
 

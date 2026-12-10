@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test builds (app.iqamahub.debug, from every pull request) install beside the real app: this name tells them apart -->
+<resources>
+    <string name="app_name">IqamaHub (test)</string>
+</resources>
