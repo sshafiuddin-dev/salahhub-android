@@ -41,12 +41,22 @@ object AlarmPlan {
     /** The adhan recording the car plays for [key]'s adhan: the page's choice (Fajr has its own), else the usual one. */
     fun carSound(json: String?, key: String): String {
         val c = try { JSONObject(json ?: "{}").optJSONObject("car") } catch (e: Exception) { null }
+        if (c?.optString("mode") == "say") return NONE // the page's "Say the time only"
         val pick = c?.optString(if (key == "fajr") "fajr" else "adhan")
         return pick?.takeIf { it in SOUNDS && it != "beep" && it != "bismillah" } ?: if (key == "fajr") "fajr-zahrani" else "makkah"
     }
 
     /** Whether the car plays the dua for riding on connecting: the page's switch, on unless turned off. */
     fun carRide(json: String?): Boolean = try { JSONObject(json ?: "{}").optJSONObject("car")?.optBoolean("ride", true) ?: true } catch (e: Exception) { true }
+
+    /** carSound when the car only says the time: no recording follows. */
+    const val NONE = "none"
+
+    /** The prayers' Arabic names, for the alert's title beside the English ("Time for Asr · العصر"). */
+    private val ARABIC = mapOf("fajr" to "الفجر", "dhuhr" to "الظهر", "asr" to "العصر", "maghrib" to "المغرب", "isha" to "العشاء")
+
+    /** An alert's line in its notification: the message, with the prayer's Arabic name after it. */
+    fun noteLine(a: Alert): String = (if ("Jumu" in a.text) "الجمعة" else ARABIC[a.key])?.let { "${a.text.trimEnd().removeSuffix(".")} · $it" } ?: a.text // Friday's Dhuhr is Jumu'ah
 
     /** The five daily prayers, whose adhan the car says aloud. */
     val PRAYERS = setOf("fajr", "dhuhr", "asr", "maghrib", "isha")

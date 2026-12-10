@@ -33,6 +33,7 @@ import androidx.media.MediaBrowserServiceCompat
 import android.speech.tts.UtteranceProgressListener
 import app.iqamahub.MainActivity
 import app.iqamahub.R
+import app.iqamahub.alarms.AlarmPlan
 import app.iqamahub.alarms.Alarms
 import app.iqamahub.widget.Weather
 import app.iqamahub.widget.WidgetPlan
@@ -608,7 +609,7 @@ class CarService : MediaBrowserServiceCompat() {
         adhanPlayer?.release(); adhanPlayer = null
         adhanText = text; adhanSound = sound
         session.setMetadata(MediaMetadataCompat.Builder().putString(MediaMetadataCompat.METADATA_KEY_TITLE, text.removeSuffix("."))
-            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, if (resumeAfter) "Adhan · then your recitation carries on" else "Adhan")
+            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, (if (sound == AlarmPlan.NONE) "Time for salah" else "Adhan") + if (resumeAfter) " · then your recitation carries on" else "")
             .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, painting(1)).build())
         session.setPlaybackState(state(PlaybackStateCompat.STATE_PLAYING))
         if (ttsReady) sayAdhan() else adhanWaiting = true
@@ -623,6 +624,7 @@ class CarService : MediaBrowserServiceCompat() {
 
     private fun playAdhan() {
         if (adhanText == null) return // stopped while it was being said
+        if (adhanSound == AlarmPlan.NONE) return endAdhan() // "Say the time only"
         adhanPlayer = try {
             MediaPlayer().apply {
                 setAudioAttributes(media)
