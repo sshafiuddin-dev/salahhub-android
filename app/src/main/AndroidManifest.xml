@@ -5,6 +5,7 @@
     <!-- Android Auto answers "is the phone in the car?" (CarService.inCar), so an adhan can be said aloud there -->
     <queries>
         <provider android:authorities="androidx.car.app.connection" />
+        <package android:name="com.google.android.projection.gearhead" /> <!-- Get ready: is Android Auto installed -->
     </queries>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -14,6 +15,8 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Get ready › Battery: asks once to let alarms run (a sideloaded alarm app, not on Play) -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
