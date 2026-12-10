@@ -86,6 +86,20 @@ object CarQuran {
         return Track(id, ms.server + s.toString().padStart(3, '0') + ".mp3", "$s. ${c.surahs[s] ?: "Surah $s"}", "${ms.reciter} · ${ms.style}")
     }
 
+    /**
+     * The same surah by the next reciter (Android Auto's Next reciter button): one who has it in the same riwayah,
+     * favourite reciters first, then the rest A to Z, and round again. Null when no one else has it.
+     */
+    fun nextReciter(c: Catalog, lib: Library, id: String): Track? {
+        val (m, s) = id.split(':').map { it.toIntOrNull() ?: return null }
+        val cur = c.moshaf[m] ?: return null
+        val all = c.reciters.sortedBy { if (it.id in lib.favR) 0 else 1 } // stable: each group keeps its A to Z
+            .flatMap { r -> r.moshaf.mapNotNull { c.moshaf[it] } }.filter { s in it.surahs && it.rewaya == cur.rewaya }
+        val from = all.indexOfFirst { it.id == m }
+        val next = (1..all.size).map { all[(from + it).mod(all.size)] }.firstOrNull { it.reciterId != cur.reciterId } ?: return null
+        return track(c, "${next.id}:$s")
+    }
+
     private fun trackNode(c: Catalog, prefix: String, id: String) = track(c, id)?.let { Node("$prefix/t:$id", it.title, it.sub, true) }
 
     /** The rows of a folder. */

@@ -9,6 +9,7 @@
     <string name="backup_saved">Backup saved</string>
     <string name="backup_failed">The backup could not be saved there</string>
     <string name="channel_quran">Quran player</string>
+    <string name="car_next_reciter">Next reciter</string>
     <string name="widget_next">Next prayer</string>
     <string name="widget_day">Today\'s prayers</string>
     <string name="widget_in">%1$s in</string>

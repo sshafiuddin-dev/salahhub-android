@@ -33,6 +33,14 @@ class CarQuranTest {
         assertEquals(listOf("list:b2/s:12", "list:b2/s:112"), CarQuran.children(c, lib, "list:b2").map { it.id })
     }
 
+    @Test fun nextReciterForTheSameSurah() {
+        // Hafs, surah 1: Mishary (101) → Abdulbasit (201, a favourite) → back to Mishary; Mishary's Warsh is another riwayah
+        assertEquals("201:1", CarQuran.nextReciter(c, lib, "101:1")!!.id)
+        assertEquals("101:1", CarQuran.nextReciter(c, lib, "201:1")!!.id)
+        assertEquals(null, CarQuran.nextReciter(c, lib, "101:2")) // no one else has Al-Baqarah
+        assertEquals(null, CarQuran.nextReciter(c, lib, "102:1")) // the only Warsh recitation
+    }
+
     @Test fun recitersByLetterInTheChosenRiwayah() {
         assertEquals(listOf("rec/A", "rec/M"), CarQuran.children(c, lib, "rec").map { it.id })
         // Hafs chosen: Mishary's Warsh is not listed, so his one Hafs recitation opens straight to its surahs
