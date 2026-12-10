@@ -115,4 +115,10 @@ jobs:
         if: steps.dl.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "IqamaHub ${GITHUB_REF_NAME#v}" --generate-notes
+        # a release made on GitHub's website (which is how a tag is made there) gets the APK added; otherwise one is made
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "IqamaHub ${GITHUB_REF_NAME#v}" --generate-notes
+          fi
