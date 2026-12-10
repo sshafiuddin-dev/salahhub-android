@@ -341,6 +341,10 @@ class MainActivity : Activity() {
             runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) CarService.saveLibrary(this@MainActivity, json) }
         }
 
+        /** Favourites changed with the car's heart since last asked (quran.js fromCar): track ids only, so no check of the page is needed. */
+        @JavascriptInterface
+        fun carFavs(): String = CarService.takeFavChanges(this@MainActivity)
+
         /** Whether the phone may be put on Silent or Do Not Disturb for salah (Settings, Adhan and alerts). A yes or no only. */
         @JavascriptInterface
         fun silenceAccess(): Boolean = Silence.allowed(this@MainActivity)

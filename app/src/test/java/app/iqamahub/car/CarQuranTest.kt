@@ -33,6 +33,19 @@ class CarQuranTest {
         assertEquals(listOf("list:b2/s:12", "list:b2/s:112"), CarQuran.children(c, lib, "list:b2").map { it.id })
     }
 
+    @Test fun forTheCarsRowsAndButtons() {
+        assertEquals(listOf(true, false, true), listOf(1, 64, 67).map { CarQuran.isMakki(it) })
+        assertEquals(64, CarQuran.surahOf("fav/t:101:64")); assertEquals(12, CarQuran.surahOf("list:b2/s:12"))
+        assertEquals(listOf(0, 1, 2, 0), listOf(0L to 100L, 40L to 100L, 96L to 100L, 5L to 0L).map { (p, d) -> CarQuran.status(p, d) })
+        assertEquals("6:40 of 9:12", CarQuran.progressText(400_000, 552_000))
+        assertEquals(listOf(1, -1, 2, 0, 0), listOf(CarQuran.after(0, 0, 3), CarQuran.after(0, 2, 3), CarQuran.after(1, 2, 3), CarQuran.after(2, 2, 3), CarQuran.after(2, 0, 1)))
+        assertEquals(CarQuran.INKS[7].toInt(), CarQuran.ink("Mishary Alafasi")) // as the web player: FNV-1a of "mishary alafasi" % 8 = 7
+        val (j, on) = CarQuran.toggleFav("""{"favR":[20],"favT":["101:2"]}""", "201:1")
+        assertTrue(on); assertEquals(listOf("101:2", "201:1"), CarQuran.library(j).favT)
+        val (j2, on2) = CarQuran.toggleFav(j, "101:2")
+        assertTrue(!on2); assertEquals(listOf("201:1"), CarQuran.library(j2).favT); assertEquals(listOf(20), CarQuran.library(j2).favR)
+    }
+
     @Test fun nextReciterForTheSameSurah() {
         // Hafs, surah 1: Mishary (101) → Abdulbasit (201, a favourite) → back to Mishary; Mishary's Warsh is another riwayah
         assertEquals("201:1", CarQuran.nextReciter(c, lib, "101:1")!!.id)
