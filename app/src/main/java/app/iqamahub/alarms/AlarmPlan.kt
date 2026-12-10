@@ -6,7 +6,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** One alert to ring: when (ms since 1970), the message, and the sound file in assets/audio (null: message only). */
-data class Alert(val at: Long, val text: String, val sound: String?)
+data class Alert(val at: Long, val text: String, val sound: String?, val kind: String = "", val key: String = "")
 
 /**
  * Turns what the web page handed over (pushAlarms() in the web app's app.js) into the alerts still to come.
@@ -29,7 +29,7 @@ object AlarmPlan {
             val events = o.optJSONArray("events")
             for (i in 0 until (events?.length() ?: 0)) {
                 val e = events!!.getJSONObject(i)
-                out += Alert(e.getLong("at"), e.optString("text"), sound(e))
+                out += Alert(e.getLong("at"), e.optString("text"), sound(e), e.optString("kind"), e.optString("key"))
             }
             o.optJSONObject("carry")?.let { out += carry(it, carryDays) }
             out.filter { it.at > after }.sortedBy { it.at }
@@ -37,6 +37,16 @@ object AlarmPlan {
             emptyList()
         }
     }
+
+    /** The adhan recording the car plays for [key]'s adhan: the page's choice (Fajr has its own), else the usual one. */
+    fun carSound(json: String?, key: String): String {
+        val c = try { JSONObject(json ?: "{}").optJSONObject("car") } catch (e: Exception) { null }
+        val pick = c?.optString(if (key == "fajr") "fajr" else "adhan")
+        return pick?.takeIf { it in SOUNDS && it != "beep" && it != "bismillah" } ?: if (key == "fajr") "fajr-zahrani" else "makkah"
+    }
+
+    /** The five daily prayers, whose adhan the car says aloud. */
+    val PRAYERS = setOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
     private fun sound(o: JSONObject): String? = if (o.isNull("sound")) null else o.optString("sound").takeIf { it in SOUNDS }
 
@@ -57,7 +67,7 @@ object AlarmPlan {
                 val m = mins[s.getString("key")] ?: continue // no such time here that day (far north): no alert, as on the page
                 // a wall-clock time, as the page's wallMs(): midnight plus minutes, read in the place's zone
                 val at = date.atStartOfDay().plusMinutes((m + s.optInt("offset")).toLong()).atZone(zone).toInstant().toEpochMilli()
-                out += Alert(at, s.optString("text"), sound(s))
+                out += Alert(at, s.optString("text"), sound(s), s.optString("kind"), s.getString("key"))
             }
         }
         return out

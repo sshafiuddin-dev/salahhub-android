@@ -80,7 +80,12 @@ object Alarms {
         val after = maxOf(now - LATE_MS, p.getLong(LAST, 0))
         val due = AlarmPlan.alerts(p.getString(PLAN, null), after).filter { it.at <= now + 1_000 }
         p.edit().putLong(LAST, now + 1_000).apply()
-        if (due.isNotEmpty()) {
+        // in the car (Android Auto), an adhan is said aloud and played through the car, the recitation pausing for it
+        val adhan = due.firstOrNull { it.kind == "adhan" && it.key in AlarmPlan.PRAYERS }
+        if (adhan != null && app.iqamahub.car.CarService.inCar(ctx)) {
+            app.iqamahub.car.CarService.adhan(ctx, adhan.text, AlarmPlan.carSound(p.getString(PLAN, null), adhan.key))
+            notify(ctx, due.joinToString("\n") { it.text })
+        } else if (due.isNotEmpty()) {
             val text = due.joinToString("\n") { it.text }
             // a recording takes over; a short sound only plays when nothing else is (AdhanService decides)
             val sound = due.firstOrNull { it.sound != null && it.sound !in AdhanService.SHORT }?.sound ?: due.firstNotNullOfOrNull { it.sound }
