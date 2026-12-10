@@ -32,7 +32,7 @@ Then in GitHub → this repo → Settings → Secrets and variables → Actions,
 
 Release: `git tag v0.6.0 && git push origin v0.6.0`. CI builds, signs and publishes the APK. Without the secrets, a tag still builds the debug APK and publishes nothing.
 
-Two apps, side by side: the signed release is **IqamaHub** (`app.iqamahub`), and every pull request's debug APK is **IqamaHub (test)** (`app.iqamahub.debug`, signed with the public test key in `app/debug.keystore`). They never replace each other, so trying a test build leaves the real app and its settings alone. To move settings across, use Settings › About › Back up in one and Restore in the other. Each has its own alarms, so turn alerts off in the one you don't use.
+Two apps, side by side: the signed release is **IqamaHub** (`app.iqamahub`), and every pull request's debug APK is **IqamaHub (test)** with an orange T on its icon (`app.iqamahub.debug`, signed with the public test key in `app/debug.keystore`). They never replace each other, so trying a test build leaves the real app and its settings alone. To move settings across, use Settings › About › Back up in one and Restore in the other. Each has its own alarms, so turn alerts off in the one you don't use.
 
 ## Build locally
 
@@ -55,7 +55,7 @@ JDK 17, Android SDK 36, Gradle 8.13: `gradle testDebugUnitTest assembleDebug`. (
 
 IqamaHub shows in Android Auto as a media app (`car/CarService.kt`): four tabs: **Prayer** (the next prayer on screen, read aloud when tapped, and today's times), **Favorites**, **Playlists** and **Reciters**. Ask by voice too: "Hey Google, play Surah Al-Mulk by Alafasi on IqamaHub", "…continue on IqamaHub" or "…next prayer on IqamaHub". Alerts ring through the car as on the phone.
 
-The Quran plays in the car from your favourites, playlists and every reciter, with the Kaaba painting for a Makki surah and Masjid an-Nabawi for a Madani one. The playing screen has Up next and buttons for Other reciter, Favorite, Repeat and 30 seconds back; hearts tapped there reach the phone's Quran player the next time the app is opened. Where you stopped is kept, so on connecting the car offers to carry on (paused, one tap to play), and surah rows show what is part listened. If the list or a recitation won't load, the car says so with **Try again**.
+The Quran plays in the car from your favourites, playlists and every reciter, with the Kaaba painting for a Makki surah and Masjid an-Nabawi for a Madani one. The playing screen has Up next and buttons for Other reciter, Favorite and Repeat; hearts tapped there reach the phone's Quran player the next time the app is opened. Where you stopped is kept, so on connecting the car offers to carry on (paused, one tap to play), and surah rows show what is part listened. If the list or a recitation won't load, the car says so with **Try again**.
 
 Android Auto only lists apps installed from the Play Store, so for this sideloaded app turn on unknown sources once, on the phone:
 

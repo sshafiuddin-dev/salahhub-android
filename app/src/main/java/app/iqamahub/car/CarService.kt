@@ -63,7 +63,6 @@ class CarService : MediaBrowserServiceCompat() {
         private const val NEXT_RECITER = "next-reciter"
         private const val FAV = "fav-track"
         private const val REPEAT = "repeat"
-        private const val BACK30 = "back30"
         private const val RECENT = "recent" // the last recitation, which the car offers to carry on
         private const val RETRY = "app.iqamahub.CAR_RETRY"
         // Android Auto's keys: how a folder's rows are laid out, how far each recitation is listened, and an error's button
@@ -159,7 +158,6 @@ class CarService : MediaBrowserServiceCompat() {
                         NEXT_RECITER -> nextReciter()
                         FAV -> toggleFav()
                         REPEAT -> { repeat = (repeat + 1) % 3; prefs(this@CarService).edit().putInt("repeat", repeat).apply(); show() }
-                        BACK30 -> player?.let { it.seekTo(maxOf(0, it.currentPosition - 30_000)); show() }
                     }
                 }
             })
@@ -678,7 +676,6 @@ class CarService : MediaBrowserServiceCompat() {
             button(FAV, if (fav) R.string.car_unfav else R.string.car_fav, if (fav) R.drawable.ic_car_heart_on else R.drawable.ic_car_heart)
             button(REPEAT, intArrayOf(R.string.car_repeat_off, R.string.car_repeat_one, R.string.car_repeat_all)[repeat],
                 intArrayOf(R.drawable.ic_car_repeat_off, R.drawable.ic_car_repeat_one, R.drawable.ic_car_repeat)[repeat])
-            button(BACK30, R.string.car_back30, R.drawable.ic_car_back30)
         } }
         .build()
 }
