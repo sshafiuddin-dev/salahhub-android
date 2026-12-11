@@ -63,7 +63,7 @@ object Countdown {
             .setUsesChronometer(true).setChronometerCountDown(true).setWhen(n.at).setShowWhen(true)
             .setProgress(60, mins, false)
             .setColor(GREEN)
-            .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
+            .setOngoing(true).setOnlyAlertOnce(true) // the channel is low importance: no sound or pop-up
             .setCategory(Notification.CATEGORY_REMINDER)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setTimeoutAfter(n.at - now + 1_000)
