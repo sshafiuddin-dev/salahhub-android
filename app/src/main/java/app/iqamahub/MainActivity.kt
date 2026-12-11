@@ -2,6 +2,9 @@ package app.iqamahub
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.view.PixelCopy
+import android.graphics.Rect
+import android.graphics.Bitmap
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -58,22 +61,32 @@ class MainActivity : Activity() {
     private var bottomColor = 0
     private val handler = Handler(Looper.getMainLooper())
 
-    // The strips under the status bar and above the navigation bar take the colors the web page reports, so the app
-    // looks like one surface by day, at night and under the live sky. The page keeps <meta theme-color> up to date.
+    // The strips under the status bar and above the navigation bar take the colours the page shows right next to them: one pixel
+    // just inside the page's top edge and one just inside its bottom edge, near the left side (away from text and icons), copied
+    // from the screen every 2 seconds. So the app looks like one surface whatever is drawn there (the live sky, a dimmed screen,
+    // the bottom bar). Before Android can copy, or if a copy fails, the page's <meta theme-color> is used for both.
     private val pollColors = object : Runnable {
         override fun run() {
-            if (customView == null && web.visibility == View.VISIBLE) {
-                web.evaluateJavascript(
-                    "(function(){var m=document.querySelector('meta[name=\"theme-color\"]');" +
-                        "return (m?m.content:'')+'|'+getComputedStyle(document.body).backgroundColor})()"
-                ) { raw ->
-                    val parts = raw.trim('"').split('|')
-                    val top = CssColor.parse(parts.getOrNull(0))
-                    val bottom = CssColor.parse(parts.getOrNull(1)) ?: top
-                    if (top != null && bottom != null) paintBars(top, bottom)
-                }
-            }
+            if (customView == null && web.visibility == View.VISIBLE && web.width > 8 && web.height > 8) sampleBars()
             handler.postDelayed(this, 2000)
+        }
+    }
+
+    private fun sampleBars() {
+        val at = IntArray(2).also { web.getLocationInWindow(it) }
+        val x = at[0] + 4
+        val pick = { y: Int, done: (Int) -> Unit ->
+            val bmp = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+            try {
+                PixelCopy.request(window, Rect(x, y, x + 1, y + 1), bmp, { r -> if (r == PixelCopy.SUCCESS) done(bmp.getPixel(0, 0) or 0xFF000000.toInt()) else themeBars() }, handler)
+            } catch (e: Exception) { themeBars() }
+        }
+        pick(at[1] + 1) { top -> pick(at[1] + web.height - 2) { bottom -> paintBars(top, bottom) } }
+    }
+
+    private fun themeBars() {
+        web.evaluateJavascript("(function(){var m=document.querySelector('meta[name=\"theme-color\"]');return m?m.content:''})()") { raw ->
+            CssColor.parse(raw.trim('"'))?.let { paintBars(it, it) }
         }
     }
 
