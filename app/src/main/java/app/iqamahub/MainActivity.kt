@@ -98,8 +98,10 @@ class MainActivity : Activity() {
         }
         val light = CssColor.isLight(top)
         if (Build.VERSION.SDK_INT >= 30) {
-            val m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(if (light) m else 0, m)
+            // each bar's icons follow the colour behind that bar: the page's top for the status bar, its bottom for the navigation bar
+            val s = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+            val n = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance((if (light) s else 0) or (if (CssColor.isLight(bottom)) n else 0), s or n)
         } else {
             @Suppress("DEPRECATION")
             window.decorView.systemUiVisibility = if (light) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0
