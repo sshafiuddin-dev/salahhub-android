@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import app.iqamahub.MainActivity
+import app.iqamahub.AutoPlay
 import app.iqamahub.Page
 import app.iqamahub.R
 import org.json.JSONObject
@@ -57,15 +58,25 @@ class QuranService : Service() {
     private val idle = Runnable { stopSelf() }
     private var isPlaying = false
     private var foreground = false
+    private var lastTitle = ""
+    private var lastArtist = ""
+
+    /** The question's Play: the same as the notification's Play button (onStartCommand, past the check). */
+    private fun playIntent() = PendingIntent.getService(this, 15, Intent(this, QuranService::class.java).putExtra(CMD, "play"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         instance = this
+        AutoPlay.watch(this)
         session = MediaSession(this, "quran").apply {
             setCallback(object : MediaSession.Callback() {
-                override fun onPlay() = send("play")
+                override fun onPlay() {
+                    // a speaker or stereo connecting sends Play by itself: ask first (AutoPlay); the page keeps its place either way
+                    if (!isPlaying && AutoPlay.automatic(this@QuranService)) return AutoPlay.ask(this@QuranService, lastTitle, lastArtist, playIntent())
+                    send("play")
+                }
                 override fun onPlayFromSearch(query: String?, extras: Bundle?) = send("play") // a voice "play ...": carry on the recitation
                 override fun onPause() = send("pause")
                 override fun onSkipToNext() = send("next")
@@ -81,7 +92,7 @@ class QuranService : Service() {
         when (val cmd = intent?.getStringExtra(CMD)) {
             null -> show(pending ?: JSONObject().put("state", "playing").put("title", getString(R.string.app_name)))
             "stop" -> { send("pause"); stopSelf() }
-            else -> send(cmd)
+            else -> { if (cmd == "play") AutoPlay.answered(this); send(cmd) }
         }
         pending = null
         return START_NOT_STICKY
@@ -98,6 +109,7 @@ class QuranService : Service() {
         isPlaying = state == "playing"
         val title = o.optString("title").ifEmpty { getString(R.string.app_name) }
         val artist = o.optString("artist")
+        lastTitle = title; lastArtist = artist
         session.setMetadata(MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)

@@ -96,6 +96,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AutoPlay.watch(this) // when a Bluetooth speaker or stereo connects (its own Play is asked about, not obeyed)
 
         root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.paper)) }
         // Edge-to-edge is forced on Android 15+: keep the page out from under the bars and the camera cut-out.
@@ -473,9 +474,9 @@ class MainActivity : Activity() {
         web.saveState(outState)
     }
 
-    override fun onResume() { super.onResume(); web.onResume(); handler.post(pollColors) }
+    override fun onResume() { super.onResume(); AutoPlay.screenOpen = true; web.onResume(); handler.post(pollColors) }
     // A playing recitation is the page's own audio: pausing the WebView would stop it when the app goes to the background
-    override fun onPause() { handler.removeCallbacks(pollColors); if (!QuranService.playing) web.onPause(); super.onPause() }
+    override fun onPause() { AutoPlay.screenOpen = false; handler.removeCallbacks(pollColors); if (!QuranService.playing) web.onPause(); super.onPause() }
 
     override fun onDestroy() {
         if (Page.web === web) { Page.web = null; QuranService.stop() } // the page that played it is gone

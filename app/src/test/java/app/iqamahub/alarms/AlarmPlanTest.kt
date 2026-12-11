@@ -78,4 +78,10 @@ class AlarmPlanTest {
         assertEquals(AlarmPlan.NONE, AlarmPlan.carSound("""{"car":{"adhan":"makkah","mode":"say"}}""", "asr"))
         assertEquals("makkah", AlarmPlan.carSound("""{"car":{"adhan":"makkah","mode":"full"}}""", "asr"))
     }
+
+    @Test fun theStatusBarCountdownIsOnUnlessTurnedOff() {
+        assertEquals(true, Countdown.on(null))
+        assertEquals(true, Countdown.on("""{"v":1}"""))
+        assertEquals(false, Countdown.on("""{"countdown":false}"""))
+    }
 }

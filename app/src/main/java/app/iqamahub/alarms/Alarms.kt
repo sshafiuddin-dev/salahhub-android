@@ -42,6 +42,7 @@ object Alarms {
         Silence.save(ctx, json) // the same hand-over says when to quiet the phone for salah
         Weather.fromPage(ctx, json) // the page's weather reading, fresher than the hourly fetch
         Widgets.update(ctx) // the same hand-over carries the widgets' prayer times, cards and Ramadan date
+        Countdown.schedule(ctx) // and the times for the status-bar countdown
     }
 
     /** The page's last hand-over (alerts and prayer times), or null before the first. */
