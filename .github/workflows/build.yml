@@ -35,11 +35,11 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      # The version: a tag v1.2.3 gives 1.2.3; any other build gives 0.2.<build number>, so each APK says which build it is.
-      # Raise the 0.2 here when a phase is done.
+      # The version: a tag v1.2.3 gives 1.2.3; any other build gives 0.7.<build number>, so each APK says which build it is.
+      # Raise the 0.7 here when a phase is done.
       - name: Version
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.2.${{ github.run_number }}"; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.7.${{ github.run_number }}"; fi
           echo "VERSION=$v" >> "$GITHUB_ENV"
 
       - name: Unit tests and lint
