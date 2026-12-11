@@ -87,6 +87,7 @@
             </intent-filter>
         </activity>
 
+        <receiver android:name=".AutoPlay$Skip" android:exported="false" />
         <receiver android:name=".widget.NextWidget" android:exported="false" android:label="@string/widget_next">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

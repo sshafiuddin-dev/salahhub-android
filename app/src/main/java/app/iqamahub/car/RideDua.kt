@@ -13,6 +13,11 @@ import kotlin.concurrent.thread
 object RideDua {
     const val RIDING = "096"
     const val TRAVEL = "097"
+    // what the car shows while each plays: the opening words (Hisn al-Muslim 96 and 97) and their meaning
+    const val RIDING_AR = "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا…"
+    const val RIDING_EN = "Glory be to Him who has subjected this to us"
+    const val TRAVEL_AR = "اللهُ أَكْبَرُ، اللهُ أَكْبَرُ، اللهُ أَكْبَرُ…"
+    const val TRAVEL_EN = "Allah is the Greatest · the dua for travel"
 
     fun url(num: String) = "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_$num.mp3"
 

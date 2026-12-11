@@ -15,7 +15,8 @@ class AlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             FIRE -> Alarms.fire(ctx)
             Silence.TICK -> Silence.tick(ctx)
-            else -> { Alarms.schedule(ctx); Silence.tick(ctx); Widgets.update(ctx) }
+            Countdown.TICK -> Countdown.schedule(ctx) // only redraws the countdown from the saved times
+            else -> { Alarms.schedule(ctx); Silence.tick(ctx); Widgets.update(ctx); Countdown.schedule(ctx) }
         }
     }
 }

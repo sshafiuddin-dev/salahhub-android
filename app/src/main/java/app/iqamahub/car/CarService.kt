@@ -33,6 +33,7 @@ import androidx.media.MediaBrowserServiceCompat
 import android.speech.tts.UtteranceProgressListener
 import app.iqamahub.MainActivity
 import app.iqamahub.R
+import app.iqamahub.AutoPlay
 import app.iqamahub.alarms.AlarmPlan
 import app.iqamahub.alarms.Alarms
 import app.iqamahub.widget.Weather
@@ -68,6 +69,7 @@ class CarService : MediaBrowserServiceCompat() {
         private const val DUA = "dua:" // a dua to play: dua:096 riding, dua:097 travel (RideDua)
         private const val AUTO = "com.google.android.projection.gearhead"
         private const val RIDE_GAP = 30 * 60_000L
+        private const val CARRY = "app.iqamahub.CARRY_ON"
         private const val RECENT = "recent" // the last recitation, which the car offers to carry on
         private const val RETRY = "app.iqamahub.CAR_RETRY"
         // Android Auto's keys: how a folder's rows are laid out, how far each recitation is listened, and an error's button
@@ -143,6 +145,7 @@ class CarService : MediaBrowserServiceCompat() {
     private var duaPlayer: MediaPlayer? = null
     private var duaNum: String? = null // the dua playing: RideDua.RIDING or TRAVEL
     private var duaThen = false // the next prayer is said after it
+    private var backTo: (() -> Unit)? = null // after the dua (and the next prayer said): the screen as it was before
     private var resumeAfter = false
     private var adhanWaiting = false // said as soon as the speech engine has started
     // While a recitation plays, where it is is kept every few seconds: for carrying on, and the rows' part-listened bars
@@ -151,12 +154,16 @@ class CarService : MediaBrowserServiceCompat() {
 
     override fun onCreate() {
         super.onCreate()
+        AutoPlay.watch(this)
         session = MediaSessionCompat(this, "car").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) = play(mediaId)
                 // the car's Play: carry on the recitation if there is one, else read the next prayer
                 // after an error it tries again; with nothing loaded it carries on the last recitation, if there is one
-                override fun onPlay() { val r = retry; when { r != null -> r(); player != null -> resume(); last() != null -> resumeLast(); else -> play(NEXT) } }
+                override fun onPlay() {
+                    // a Bluetooth stereo (not Android Auto, where a Play is a tap) connecting sends Play by itself: ask first (AutoPlay)
+                    if (player?.isPlaying != true && retry == null && !inCar(this@CarService) && AutoPlay.automatic(this@CarService)) return askCarryOn()
+                    val r = retry; when { r != null -> r(); player != null -> resume(); last() != null -> resumeLast(); else -> play(NEXT) } }
                 override fun onPlayFromSearch(query: String?, extras: Bundle?) = voice(query) // "Hey Google, play Surah Al-Mulk on IqamaHub"
                 override fun onPause() { if (duaPlayer != null) return endDua(); if (adhanText != null) return endAdhan(); tts?.stop(); pause() } // Stop during the adhan: the recitation carries on
                 override fun onStop() { if (duaPlayer != null) endDua() else if (adhanText != null) endAdhan() else stopAll() }
@@ -185,7 +192,7 @@ class CarService : MediaBrowserServiceCompat() {
             tts?.setAudioAttributes(media)
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
-                override fun onDone(id: String?) { if (id == "adhan") main.post { playAdhan() } else session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED)) }
+                override fun onDone(id: String?) { if (id == "adhan") main.post { playAdhan() } else main.post { val b = backTo; backTo = null; if (b != null) b() else session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED)) } }
                 @Deprecated("Deprecated in Java") override fun onError(id: String?) = session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED))
             })
             pending?.let { (title, text) -> speak(title, text) }
@@ -195,6 +202,7 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == CARRY) { AutoPlay.answered(this); foreground(); main.post { if (player != null) resume() else resumeLast() }; return START_NOT_STICKY } // the question's Play
         if (intent?.action == RETRY) { main.post { retry?.invoke() }; return START_NOT_STICKY } // the error's Try again
         if (intent?.action == ADHAN) {
             val text = intent.getStringExtra("text") ?: "Time for salah."
@@ -551,6 +559,14 @@ class CarService : MediaBrowserServiceCompat() {
         show()
     }
 
+    /** The Bluetooth question (AutoPlay) for the recitation to carry on, with where it stopped. */
+    private fun askCarryOn() {
+        val l = last() ?: return
+        val pos = l.optLong("pos") / 1000
+        val play = PendingIntent.getForegroundService(this, 16, Intent(this, CarService::class.java).setAction(CARRY), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        AutoPlay.ask(this, l.optString("title").ifEmpty { "the recitation" }, "${l.optString("sub")} · from ${pos / 60}:${String.format("%02d", pos % 60)}".trimStart(' ', '·'), play)
+    }
+
     // ---- The dua for riding ----
     /**
      * On connecting (Android Auto asks for the root): the dua for riding, then the next prayer, if the switch is on and nothing
@@ -573,9 +589,11 @@ class CarService : MediaBrowserServiceCompat() {
         val kept = RideDua.file(this, num)
         if (kept.length() == 0L) RideDua.keep(this) // for next time, with no signal
         duaNum = num; duaThen = then
+        if (backTo == null) backTo = if (player != null) ({ queue.getOrNull(at)?.let { meta(it, runCatching { player?.duration?.toLong() }.getOrNull()) }; show() }) else ({ showLast() })
         val riding = num == RideDua.RIDING
-        session.setMetadata(MediaMetadataCompat.Builder().putString(MediaMetadataCompat.METADATA_KEY_TITLE, if (riding) "Dua for riding" else "Dua for travel")
-            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, if (then) "Hisn al-Muslim · then the next prayer" else "Hisn al-Muslim")
+        // the car shows a title and one short line: the dua's opening words in Arabic and their meaning
+        session.setMetadata(MediaMetadataCompat.Builder().putString(MediaMetadataCompat.METADATA_KEY_TITLE, if (riding) RideDua.RIDING_AR else RideDua.TRAVEL_AR)
+            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, if (riding) RideDua.RIDING_EN else RideDua.TRAVEL_EN)
             .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, painting(1)).build())
         session.setPlaybackState(state(PlaybackStateCompat.STATE_PLAYING))
         duaPlayer = try {
@@ -597,7 +615,7 @@ class CarService : MediaBrowserServiceCompat() {
         val say = next && duaThen
         duaNum = null; duaThen = false
         if (say) speak("Next prayer", CarText.next(WidgetPlan.next(WidgetPlan.days(Alarms.plan(this)), System.currentTimeMillis()), System.currentTimeMillis(), Weather.line(this)))
-        else session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED))
+        else { val b = backTo; backTo = null; if (b != null) b() else session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED)) }
     }
 
     // ---- The adhan in the car ----
