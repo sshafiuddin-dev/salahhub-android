@@ -23,7 +23,7 @@ import android.os.SystemClock
  * when the connection itself started it) while no IqamaHub screen is open.
  */
 object AutoPlay {
-    private const val CHANNEL = "carry"
+    private const val CHANNEL = "carry-pop" // a new id: Android keeps an existing channel's importance
     private const val ID = 8
     private const val WINDOW_MS = 20_000L
     private const val SKIP = "app.iqamahub.CARRY_SKIP"
@@ -55,7 +55,11 @@ object AutoPlay {
     /** "Carry on [title]?" with Play (play) and Skip; nothing is played or forgotten until one is tapped. */
     fun ask(ctx: Context, title: String, detail: String, play: PendingIntent) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_carry), NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null) })
+        nm.deleteNotificationChannel("carry") // the quiet one of earlier builds
+        // high, and a short buzz: what makes the question drop down over the screen instead of waiting in the shade
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_carry), NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(null, null); enableVibration(true); vibrationPattern = longArrayOf(0, 120)
+        })
         val skip = PendingIntent.getBroadcast(ctx, 81, Intent(ctx, Skip::class.java).setAction(SKIP), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(ID, Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notify)

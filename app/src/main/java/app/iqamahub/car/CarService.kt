@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -34,6 +35,7 @@ import android.speech.tts.UtteranceProgressListener
 import app.iqamahub.MainActivity
 import app.iqamahub.R
 import app.iqamahub.AutoPlay
+import app.iqamahub.Page
 import app.iqamahub.alarms.AlarmPlan
 import app.iqamahub.alarms.Alarms
 import app.iqamahub.widget.Weather
@@ -99,7 +101,9 @@ class CarService : MediaBrowserServiceCompat() {
         private fun prefs(ctx: Context) = ctx.createDeviceProtectedStorageContext().getSharedPreferences("car", Context.MODE_PRIVATE)
 
         /** The page's Quran library (quran.js toApp): favourites, playlists and riwayah, kept for the car. */
-        fun saveLibrary(ctx: Context, json: String) = prefs(ctx).edit().putString("quran", json).apply()
+        fun saveLibrary(ctx: Context, json: String) = prefs(ctx).let { p ->
+            p.edit().putString("quran", CarQuran.withFavs(json, p.getString("favOps", null))).apply() // a car heart the page has not seen yet stays
+        }
 
         /** Where the car last stopped (keep), for the phone's Carry on card; null if it never played. */
         fun ownLast(ctx: Context): JSONObject? = try { prefs(ctx).getString("last", null)?.let { JSONObject(it) } } catch (e: Exception) { null }
@@ -125,6 +129,20 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     private lateinit var session: MediaSessionCompat
+    // The car's folders follow the phone's favorites and playlists; the library is also saved for the place, so compare them
+    private var shelf: String? = null
+    private val onStore = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == "quran") refreshShelf() }
+    private fun refreshShelf() {
+        val l = library()
+        val now = "${l.favR}${l.favT}${l.lists}"
+        if (now == shelf) return
+        val first = shelf == null
+        shelf = now
+        if (first) return
+        notifyChildrenChanged("fav"); notifyChildrenChanged("lists")
+        l.lists.forEach { notifyChildrenChanged("list:${it.id}") }
+        show() // the playing screen's heart
+    }
     private val main = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -185,6 +203,8 @@ class CarService : MediaBrowserServiceCompat() {
             isActive = true
         }
         repeat = prefs(this).getInt("repeat", 0)
+        refreshShelf()
+        prefs(this).registerOnSharedPreferenceChangeListener(onStore)
         showLast()
         sessionToken = session.sessionToken
         tts = TextToSpeech(this) { status ->
@@ -215,6 +235,7 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
+        prefs(this).unregisterOnSharedPreferenceChangeListener(onStore)
         duaPlayer?.release(); duaPlayer = null
         stopAll()
         tts?.shutdown()
@@ -494,6 +515,7 @@ class CarService : MediaBrowserServiceCompat() {
         val (lib, on) = CarQuran.toggleFav(p.getString("quran", null), t.id)
         val ops = try { JSONArray(p.getString("favOps", "[]")) } catch (e: Exception) { JSONArray() }
         p.edit().putString("quran", lib).putString("favOps", ops.put(JSONArray().put(t.id).put(on)).toString()).apply()
+        Page.media("favs") // an open Quran tab takes it at once (quran.js)
         show()
     }
 

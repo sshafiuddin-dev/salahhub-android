@@ -77,6 +77,12 @@ class CarQuranTest {
         assertTrue(!on2); assertEquals(listOf("201:1"), CarQuran.library(j2).favT); assertEquals(listOf(20), CarQuran.library(j2).favR)
     }
 
+    @Test fun carHeartsOutliveAnOlderLibraryFromThePage() {
+        val j = CarQuran.withFavs("""{"favT":["101:2","101:3"],"riwaya":"all"}""", """[["201:1",true],["101:2",false],["101:3",true]]""")
+        assertEquals(listOf("101:3", "201:1"), CarQuran.library(j).favT); assertEquals("all", CarQuran.library(j).riwaya)
+        assertEquals("""{"favT":[]}""", CarQuran.withFavs("""{"favT":[]}""", null))
+    }
+
     @Test fun nextReciterForTheSameSurah() {
         // Hafs, surah 1: Mishary (101) → Abdulbasit (201, a favourite) → back to Mishary; Mishary's Warsh is another riwayah
         assertEquals("201:1", CarQuran.nextReciter(c, lib, "101:1")!!.id)
