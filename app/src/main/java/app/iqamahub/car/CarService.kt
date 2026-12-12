@@ -69,6 +69,7 @@ class CarService : MediaBrowserServiceCompat() {
         private const val NEXT = "next"
         private const val NEXT_RECITER = "next-reciter"
         private const val FAV = "fav-track"
+        private const val FAV_RECITER = "fav-reciter"
         private const val REPEAT = "repeat"
         private const val TRAVEL = "travel-dua" // the riding dua's button: the full travel dua
         private const val DUA = "dua:" // a dua to play: dua:096 riding, dua:097 travel (RideDua)
@@ -222,6 +223,7 @@ class CarService : MediaBrowserServiceCompat() {
                     when (action) {
                         NEXT_RECITER -> nextReciter()
                         FAV -> toggleFav()
+                        FAV_RECITER -> reciterOf(queue.getOrNull(at)?.id)?.let { toggleFav("r:$it") }
                         REPEAT -> { repeat = (repeat + 1) % 3; prefs(this@CarService).edit().putInt("repeat", repeat).apply(); show() }
                         TRAVEL -> { val then = carry; carry = false; duaThen = false; endDua(); carry = then; dua(RideDua.TRAVEL, false) }
                         SKIP -> { // the place is kept: only the screen is cleared
@@ -552,9 +554,12 @@ class CarService : MediaBrowserServiceCompat() {
         go(at)
     }
 
+    /** The reciter of track [id]; the list is loaded by the time anything is queued. */
+    private fun reciterOf(id: String?) = id?.substringBefore(':')?.toIntOrNull()?.let { catalog?.moshaf?.get(it)?.reciterId }
+
     /** The car's heart: this surah by this reciter in or out of the favourites, kept for the page too (takeFavChanges). */
-    private fun toggleFav() {
-        val id = (if (offering) lastId() else queue.getOrNull(at)?.id) ?: return
+    private fun toggleFav(id: String? = if (offering) lastId() else queue.getOrNull(at)?.id) {
+        if (id == null) return
         val p = prefs(this)
         val (lib, on) = CarQuran.toggleFav(p.getString("quran", null), id)
         val ops = try { JSONArray(p.getString("favOps", "[]")) } catch (e: Exception) { JSONArray() }
@@ -853,6 +858,8 @@ class CarService : MediaBrowserServiceCompat() {
             val fav = queue.getOrNull(at)?.id in library().favT
             fun button(id: String, label: Int, icon: Int) = addCustomAction(PlaybackStateCompat.CustomAction.Builder(id, getString(label), icon).build())
             button(NEXT_RECITER, R.string.car_next_reciter, R.drawable.ic_car_swap)
+            val favR = reciterOf(queue.getOrNull(at)?.id) in library().favR
+            button(FAV_RECITER, if (favR) R.string.car_unfav_reciter else R.string.car_fav_reciter, if (favR) R.drawable.ic_car_reciter_on else R.drawable.ic_car_reciter)
             button(FAV, if (fav) R.string.car_unfav else R.string.car_fav, if (fav) R.drawable.ic_car_heart_on else R.drawable.ic_car_heart)
             button(REPEAT, intArrayOf(R.string.car_repeat_off, R.string.car_repeat_one, R.string.car_repeat_all)[repeat],
                 intArrayOf(R.drawable.ic_car_repeat_off, R.drawable.ic_car_repeat_one, R.drawable.ic_car_repeat)[repeat])

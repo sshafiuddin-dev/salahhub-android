@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto: Favorite reciter (a person and a heart), not yet a favorite (CarService) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M9,11a3.5,3.5 0,1 0,0 -7a3.5,3.5 0,0 0,0 7zM2.5,20c0,-3.6 2.9,-6 6.5,-6c1,0 1.9,0.2 2.7,0.5" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M17.5,21s-4.5,-2.8 -4.5,-6.200a2.500,2.500 0,0 1,4.500 -1.600a2.500,2.500 0,0 1,4.500 1.600c0,3.400 -4.500,6.200 -4.500,6.200z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:strokeLineJoin="round" android:fillColor="#00000000" />
+</vector>

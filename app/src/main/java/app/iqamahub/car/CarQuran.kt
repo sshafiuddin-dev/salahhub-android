@@ -225,25 +225,30 @@ object CarQuran {
         return INKS[(h % INKS.size).toInt()].toInt()
     }
 
-    /** The page's library with track [id] added to or taken out of the favourites: the car's heart. */
+    /** A heart's [id]: a recitation ("101:2", favT) or, as "r:20", a reciter (favR, numbers). */
+    private fun flip(o: JSONObject, id: String, on: Boolean?): Boolean {
+        val reciter = id.startsWith("r:")
+        val key = if (reciter) "favR" else "favT"
+        val item: Any = if (reciter) id.removePrefix("r:").toInt() else id
+        val list = o.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.get(it) } }.orEmpty()
+        val now = on ?: (item !in list)
+        o.put(key, JSONArray(if (!now) list - item else if (item in list) list else list + item))
+        return now
+    }
+
+    /** The page's library with [id] added to or taken out of the favourites: the car's hearts. */
     fun toggleFav(json: String?, id: String): Pair<String, Boolean> {
         val o = try { JSONObject(json ?: "{}") } catch (e: Exception) { JSONObject() }
-        val list = o.optJSONArray("favT")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
-        val on = id !in list
-        o.put("favT", JSONArray(if (on) list + id else list - id))
+        val on = flip(o, id, null)
         return o.toString() to on
     }
 
     /** [json], the page's library, with the car's heart taps it has not taken yet ([ops]: [[id, on], ...]) applied over it. */
     fun withFavs(json: String, ops: String?): String = try {
         val o = JSONObject(json)
-        val list = o.optJSONArray("favT")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty().toMutableList()
         val changes = JSONArray(ops ?: "[]")
-        for (i in 0 until changes.length()) changes.getJSONArray(i).let { c ->
-            val id = c.getString(0)
-            if (!c.getBoolean(1)) list.remove(id) else if (id !in list) list.add(id)
-        }
-        o.put("favT", JSONArray(list)).toString()
+        for (i in 0 until changes.length()) changes.getJSONArray(i).let { flip(o, it.getString(0), it.getBoolean(1)) }
+        o.toString()
     } catch (e: Exception) { json }
 
     private fun trackNode(c: Catalog, prefix: String, id: String) = track(c, id)?.let { Node("$prefix/t:$id", it.title, it.sub, true) }

@@ -12,8 +12,10 @@
     <string name="channel_carry">Carry on after connecting</string>
     <string name="channel_countdown">Countdown to the next prayer</string>
     <string name="car_next_reciter">Other reciter</string>
-    <string name="car_fav">Favorite</string>
-    <string name="car_unfav">Remove from favorites</string>
+    <string name="car_fav">Favorite surah</string>
+    <string name="car_fav_reciter">Favorite reciter</string>
+    <string name="car_unfav_reciter">Remove reciter from favorites</string>
+    <string name="car_unfav">Remove surah from favorites</string>
     <string name="car_repeat_off">Repeat: off</string>
     <string name="car_repeat_one">Repeat: this surah</string>
     <string name="car_repeat_all">Repeat: the list</string>
