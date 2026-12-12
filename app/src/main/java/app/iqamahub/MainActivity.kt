@@ -39,6 +39,7 @@ import app.iqamahub.alarms.Alarms
 import app.iqamahub.alarms.Silence
 import app.iqamahub.car.CarService
 import app.iqamahub.quran.QuranService
+import app.iqamahub.carry.BtConnect
 
 /**
  * Phase 1 shell: the IqamaHub web app in a WebView, locked to https://iqamahub.app.
@@ -317,6 +318,8 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // the page reads Get ready again when it becomes visible; a permission dialog alone does not tell it
+        if (requestCode == REQ_NEARBY) web.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null)
         if (requestCode != REQ_LOCATION) return
         val ok = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
         pendingGeoCallback?.invoke(pendingGeoOrigin, ok, false)
@@ -416,6 +419,9 @@ class MainActivity : Activity() {
             .put("exact", Build.VERSION.SDK_INT < 31 || (getSystemService(ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms())
             .put("battery", (getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName))
             .put("silence", Silence.allowed(this@MainActivity))
+            .put("popup", android.provider.Settings.canDrawOverlays(this@MainActivity))
+            .put("nearby", BtConnect.allowed(this@MainActivity))
+            .put("sdk", Build.VERSION.SDK_INT)
             .put("auto", try { packageManager.getPackageInfo(AUTO, 0); true } catch (e: Exception) { false }).toString()
 
         /** Get ready's Fix: opens the one Android screen that allows it (the page checks again when the app comes back). */
@@ -425,7 +431,18 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
                 val pkg = Uri.parse("package:$packageName")
+                if (what == "nearby" && Build.VERSION.SDK_INT >= 31) {
+                    val prefs = getSharedPreferences("app", MODE_PRIVATE)
+                    // asked before and Android will not ask again: the app's own settings page
+                    if (!prefs.getBoolean("askedNearby", false) || shouldShowRequestPermissionRationale(Manifest.permission.BLUETOOTH_CONNECT)) {
+                        prefs.edit().putBoolean("askedNearby", true).apply()
+                        requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQ_NEARBY)
+                        return@runOnUiThread
+                    }
+                }
                 val go = when (what) {
+                    "popup" -> Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)
+                    "nearby" -> Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
                     "notify" -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
                     "exact" -> if (Build.VERSION.SDK_INT >= 31) Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg) else null
                     "battery" -> Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg) // sideloaded alarm app: asking directly is allowed
@@ -505,5 +522,5 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private companion object { const val AUTO = "com.google.android.projection.gearhead"; const val REQ_LOCATION = 1; const val REQ_NOTIFY = 2; const val REQ_PICK = 3; const val REQ_SAVE = 4 }
+    private companion object { const val AUTO = "com.google.android.projection.gearhead"; const val REQ_LOCATION = 1; const val REQ_NOTIFY = 2; const val REQ_PICK = 3; const val REQ_SAVE = 4; const val REQ_NEARBY = 5 }
 }

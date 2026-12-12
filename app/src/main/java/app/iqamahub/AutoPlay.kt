@@ -54,6 +54,7 @@ object AutoPlay {
 
     /** "Carry on [title]?" with Play (play) and Skip; nothing is played or forgotten until one is tapped. */
     fun ask(ctx: Context, title: String, detail: String, play: PendingIntent) {
+        if (SystemClock.elapsedRealtime() < quietUntil) return // the popup is asking, or was just answered
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.deleteNotificationChannel("carry") // the quiet one of earlier builds
         // high, and a short buzz: what makes the question drop down over the screen instead of waiting in the shade
@@ -73,8 +74,12 @@ object AutoPlay {
             .build())
     }
 
-    /** Play was chosen: the question goes away. */
-    fun answered(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).cancel(ID)
+    @Volatile private var quietUntil = 0L
+    /** No notification for [ms]. */
+    fun quiet(ms: Long) { quietUntil = SystemClock.elapsedRealtime() + ms }
+
+    /** Play or Skip was chosen: the question goes away, and the speaker's own late Play doesn't bring it back. */
+    fun answered(ctx: Context) { quiet(WINDOW_MS); ctx.getSystemService(NotificationManager::class.java).cancel(ID) }
 
     /** Skip: the question goes away and the place stays as it was. */
     class Skip : BroadcastReceiver() {

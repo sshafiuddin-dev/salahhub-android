@@ -16,6 +16,11 @@
     <color name="w_dark_shadow">#B3FFFFFF</color>
     <color name="w_dark_row_on">#24000000</color>
 
+    <style name="Theme.IqamaHub.Popup" parent="android:Theme.DeviceDefault.Light.Dialog">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
     <style name="Theme.IqamaHub" parent="android:Theme.DeviceDefault.Light.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

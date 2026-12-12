@@ -21,6 +21,7 @@ import app.iqamahub.MainActivity
 import app.iqamahub.AutoPlay
 import app.iqamahub.Page
 import app.iqamahub.R
+import app.iqamahub.car.CarService
 import org.json.JSONObject
 
 /**
@@ -41,6 +42,9 @@ class QuranService : Service() {
 
         /** Whether a recitation is playing now: the WebView must then not be paused when the app goes to the background. */
         val playing get() = instance?.isPlaying == true
+
+        /** Whether the page has a recitation loaded, playing or paused. */
+        val loaded get() = instance != null
 
         /** What the page reported: {state: playing|paused|none, title, artist, position, duration, rate} (seconds). */
         fun update(ctx: Context, json: String) {
@@ -106,6 +110,7 @@ class QuranService : Service() {
     private fun show(o: JSONObject) {
         val state = o.optString("state")
         if (state != "playing" && state != "paused") return stopSelf()
+        if (state == "playing" && !isPlaying) CarService.phonePlays() // one recitation at a time: the phone's Play stops the car's
         isPlaying = state == "playing"
         val title = o.optString("title").ifEmpty { getString(R.string.app_name) }
         val artist = o.optString("artist")
