@@ -21,6 +21,7 @@ import app.iqamahub.MainActivity
 import app.iqamahub.AutoPlay
 import app.iqamahub.Page
 import app.iqamahub.R
+import app.iqamahub.car.CarService
 import org.json.JSONObject
 
 /**
@@ -106,6 +107,7 @@ class QuranService : Service() {
     private fun show(o: JSONObject) {
         val state = o.optString("state")
         if (state != "playing" && state != "paused") return stopSelf()
+        if (state == "playing" && !isPlaying) CarService.phonePlays() // one recitation at a time: the phone's Play stops the car's
         isPlaying = state == "playing"
         val title = o.optString("title").ifEmpty { getString(R.string.app_name) }
         val artist = o.optString("artist")
