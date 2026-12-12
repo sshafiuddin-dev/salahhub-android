@@ -456,13 +456,17 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun media(json: String) {
             if (json.length > 10_000) return
-            runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) QuranService.update(this@MainActivity, json) }
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                if (json.contains("\"state\":\"playing\"")) askNotifications(forQuran = true) // the Carry on question is a notification
+                QuranService.update(this@MainActivity, json)
+            }
         }
     }
 
-    // Android 13+: alerts need the notification permission, asked once, the first time any alert is set
-    private fun askNotifications() {
-        if (Build.VERSION.SDK_INT < 33 || !Alarms.any(this)) return
+    // Android 13+: alerts and the Carry on question need the notification permission, asked once, the first time either is wanted
+    private fun askNotifications(forQuran: Boolean = false) {
+        if (Build.VERSION.SDK_INT < 33 || !(forQuran || Alarms.any(this))) return
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
         val p = getSharedPreferences("app", MODE_PRIVATE)
         if (p.getBoolean("askedNotify", false)) return

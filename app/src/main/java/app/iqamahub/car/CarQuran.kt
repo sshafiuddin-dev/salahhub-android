@@ -234,6 +234,18 @@ object CarQuran {
         return o.toString() to on
     }
 
+    /** [json], the page's library, with the car's heart taps it has not taken yet ([ops]: [[id, on], ...]) applied over it. */
+    fun withFavs(json: String, ops: String?): String = try {
+        val o = JSONObject(json)
+        val list = o.optJSONArray("favT")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty().toMutableList()
+        val changes = JSONArray(ops ?: "[]")
+        for (i in 0 until changes.length()) changes.getJSONArray(i).let { c ->
+            val id = c.getString(0)
+            if (!c.getBoolean(1)) list.remove(id) else if (id !in list) list.add(id)
+        }
+        o.put("favT", JSONArray(list)).toString()
+    } catch (e: Exception) { json }
+
     private fun trackNode(c: Catalog, prefix: String, id: String) = track(c, id)?.let { Node("$prefix/t:$id", it.title, it.sub, true) }
 
     /** The rows of a folder. */
