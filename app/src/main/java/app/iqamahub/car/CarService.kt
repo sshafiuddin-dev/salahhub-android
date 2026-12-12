@@ -79,6 +79,13 @@ class CarService : MediaBrowserServiceCompat() {
 
         private var running: CarService? = null
 
+        val playing get() = running?.player?.let { runCatching { it.isPlaying }.getOrDefault(false) } == true
+
+        /** The last recitation, the newer of the car's and the phone player's; null if never played. */
+        fun lastPlace(ctx: Context): JSONObject? = CarQuran.newerLast(ownLast(ctx), prefs(ctx).getString("quran", null))
+
+        fun carryOn(ctx: Context) = Intent(ctx, CarService::class.java).setAction(CARRY)
+
         /** The phone's player started: the car's recitation gives way, so there is only ever one. */
         fun phonePlays() {
             val s = running ?: return
@@ -249,7 +256,12 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == CARRY) { AutoPlay.answered(this); foreground(); main.post { if (player != null) resume() else resumeLast() }; return START_NOT_STICKY } // the question's Play
+        if (intent?.action == CARRY) { // the question's Play, with the app open or not
+            AutoPlay.answered(this)
+            if (player == null) adhanNote("Carrying on your recitation") else foreground() // at once, as for the adhan below
+            main.post { if (player != null && last()?.optBoolean("phone") != true) resume() else resumeLast() }
+            return START_NOT_STICKY
+        }
         if (intent?.action == RETRY) { main.post { retry?.invoke() }; return START_NOT_STICKY } // the error's Try again
         if (intent?.action == ADHAN) {
             val text = intent.getStringExtra("text") ?: "Time for salah."
@@ -623,7 +635,7 @@ class CarService : MediaBrowserServiceCompat() {
     private fun askCarryOn() {
         val l = last() ?: return
         val pos = l.optLong("pos") / 1000
-        val play = PendingIntent.getForegroundService(this, 16, Intent(this, CarService::class.java).setAction(CARRY), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val play = PendingIntent.getForegroundService(this, 16, carryOn(this), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         AutoPlay.ask(this, l.optString("title").ifEmpty { "the recitation" }, "${l.optString("sub")} · from ${pos / 60}:${String.format("%02d", pos % 60)}".trimStart(' ', '·'), play)
     }
 

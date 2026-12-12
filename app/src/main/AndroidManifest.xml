@@ -22,6 +22,10 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Silent or Do Not Disturb for salah, when the user allows it (Silence) -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- "Carry on?" when a speaker or car stereo connects (carry/BtConnect): knowing it connected, and the popup -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- a surah kept for the car because it was played downloads with no notification (CarFiles) -->
     <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION" />
 
@@ -88,6 +92,19 @@
         </activity>
 
         <receiver android:name=".AutoPlay$Skip" android:exported="false" />
+        <!-- exported for the system's Bluetooth broadcast, which only it can send -->
+        <receiver android:name=".carry.BtConnect" android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name=".carry.CarryActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.IqamaHub.Popup" />
         <receiver android:name=".widget.NextWidget" android:exported="false" android:label="@string/widget_next">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

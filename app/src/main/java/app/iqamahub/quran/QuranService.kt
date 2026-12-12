@@ -43,6 +43,9 @@ class QuranService : Service() {
         /** Whether a recitation is playing now: the WebView must then not be paused when the app goes to the background. */
         val playing get() = instance?.isPlaying == true
 
+        /** Whether the page has a recitation loaded, playing or paused. */
+        val loaded get() = instance != null
+
         /** What the page reported: {state: playing|paused|none, title, artist, position, duration, rate} (seconds). */
         fun update(ctx: Context, json: String) {
             val o = try { JSONObject(json) } catch (e: Exception) { return }
