@@ -319,7 +319,7 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         // the page reads Get ready again when it becomes visible; a permission dialog alone does not tell it
-        if (requestCode == REQ_NEARBY) web.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null)
+        if (requestCode == REQ_NEARBY || requestCode == REQ_NOTIFY || requestCode == REQ_LOCATION) web.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null)
         if (requestCode != REQ_LOCATION) return
         val ok = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
         pendingGeoCallback?.invoke(pendingGeoOrigin, ok, false)
@@ -410,11 +410,12 @@ class MainActivity : Activity() {
         }
 
         /**
-         * Settings › Get ready: what the phone allows that alerts and the car need. Yes or no each, and whether Android Auto
+         * Settings › App permissions: what the phone allows that alerts and the car need. Yes or no each, and whether Android Auto
          * is installed; nothing else about the phone.
          */
         @JavascriptInterface
         fun ready(): String = org.json.JSONObject()
+            .put("location", checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
             .put("notify", (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager).areNotificationsEnabled())
             .put("exact", Build.VERSION.SDK_INT < 31 || (getSystemService(ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms())
             .put("battery", (getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName))
@@ -424,28 +425,36 @@ class MainActivity : Activity() {
             .put("sdk", Build.VERSION.SDK_INT)
             .put("auto", try { packageManager.getPackageInfo(AUTO, 0); true } catch (e: Exception) { false }).toString()
 
-        /** Get ready's Fix: opens the one Android screen that allows it (the page checks again when the app comes back). */
+        /** Allow and Manage there: Android's permission dialog, or the one screen where it is changed (the page checks again after). */
         @SuppressLint("BatteryLife")
         @JavascriptInterface
         fun fixReady(what: String) {
             runOnUiThread {
                 if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
                 val pkg = Uri.parse("package:$packageName")
-                if (what == "nearby" && Build.VERSION.SDK_INT >= 31) {
+                // not yet allowed and Android will still ask: its own dialog, else the screen where it is changed
+                val (wanted, code) = when (what) {
+                    "location" -> arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION) to REQ_LOCATION
+                    "notify" -> (if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray<String>()) to REQ_NOTIFY
+                    "nearby" -> (if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_CONNECT) else emptyArray<String>()) to REQ_NEARBY
+                    else -> emptyArray<String>() to 0
+                }
+                if (wanted.isNotEmpty() && wanted.none { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
                     val prefs = getSharedPreferences("app", MODE_PRIVATE)
-                    // asked before and Android will not ask again: the app's own settings page
-                    if (!prefs.getBoolean("askedNearby", false) || shouldShowRequestPermissionRationale(Manifest.permission.BLUETOOTH_CONNECT)) {
-                        prefs.edit().putBoolean("askedNearby", true).apply()
-                        requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQ_NEARBY)
+                    if (!prefs.getBoolean("asked_$what", false) || shouldShowRequestPermissionRationale(wanted[0])) {
+                        prefs.edit().putBoolean("asked_$what", true).apply()
+                        requestPermissions(wanted, code)
                         return@runOnUiThread
                     }
                 }
                 val go = when (what) {
                     "popup" -> Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)
-                    "nearby" -> Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
+                    "location", "nearby" -> Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
                     "notify" -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
                     "exact" -> if (Build.VERSION.SDK_INT >= 31) Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg) else null
-                    "battery" -> Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg) // sideloaded alarm app: asking directly is allowed
+                    // sideloaded alarm app: asking directly is allowed. Already allowed, that asks nothing: App info has the switch
+                    "battery" -> Intent(if ((getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName))
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS else android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)
                     "silence" -> Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
                     "auto" -> packageManager.getLaunchIntentForPackage(AUTO)
                     else -> null
