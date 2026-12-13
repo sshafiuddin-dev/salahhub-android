@@ -84,7 +84,9 @@ object Alarms {
         // in the car (Android Auto), an adhan is said aloud and played through the car, the recitation pausing for it
         val adhan = due.firstOrNull { it.kind == "adhan" && it.key in AlarmPlan.PRAYERS }
         if (adhan != null && app.iqamahub.car.CarService.inCar(ctx)) {
-            app.iqamahub.car.CarService.adhan(ctx, adhan.text, AlarmPlan.carSound(p.getString(PLAN, null), adhan.key))
+            val plan = p.getString(PLAN, null)
+            // "Nothing in the car": no voice and no sound from the phone either, which the car would pick up
+            if (!AlarmPlan.carOff(plan)) app.iqamahub.car.CarService.adhan(ctx, adhan.text, AlarmPlan.carSound(plan, adhan.key))
             notify(ctx, due.joinToString("\n") { AlarmPlan.noteLine(it) })
         } else if (due.isNotEmpty()) {
             val text = due.joinToString("\n") { AlarmPlan.noteLine(it) }
