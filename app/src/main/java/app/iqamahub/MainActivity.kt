@@ -127,7 +127,14 @@ class MainActivity : Activity() {
                 insetTop = insets.systemWindowInsetTop
             }
             if (topColor != 0) paintBars(topColor, bottomColor)
-            insets
+            // The padding above already keeps the page clear of the bars. Passing the insets on would let the WebView
+            // report them again as env(safe-area-inset-*), and the page would pad itself a second time (bottom bar and header).
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsets.CONSUMED
+            } else {
+                @Suppress("DEPRECATION")
+                insets.consumeSystemWindowInsets()
+            }
         }
 
         web = WebView(this).apply {
