@@ -58,6 +58,9 @@ enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val 
         R.color.w_white_ink, R.color.w_white_accent, R.drawable.widget_row_on_white),
     DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_card_dark, R.layout.widget_ramadan_dark,
         R.color.w_dark_ink, R.color.w_dark_accent, R.drawable.widget_row_on_dark),
+    // last, because a widget keeps its look by number
+    ROUNDED(R.layout.widget_next_rounded, R.layout.widget_day_rounded, R.layout.widget_info_rounded, R.layout.widget_card_rounded, R.layout.widget_ramadan_rounded,
+        R.color.ink, R.color.r_accent, R.drawable.widget_row_on_rounded),
 }
 
 /**

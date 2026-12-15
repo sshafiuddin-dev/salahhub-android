@@ -150,6 +150,7 @@
         <!-- Android Auto: IqamaHub as a media app. Exported for the car; CarService.onGetRoot only answers Android Auto,
              the phone's media controls and this app -->
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
+        <meta-data android:name="com.google.android.gms.car.application.theme" android:resource="@style/Theme.IqamaHub.Car" />
         <service android:name=".car.CarService" android:exported="true" android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
