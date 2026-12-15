@@ -16,6 +16,13 @@
     <color name="w_dark_shadow">#B3FFFFFF</color>
     <color name="w_dark_row_on">#24000000</color>
 
+    <!-- The Rounded widget look: paper cards with the green of the web app's Rounded theme -->
+    <color name="r_accent">#1B6B52</color>
+    <!-- Android Auto's accent (AndroidManifest): a lighter green that reads on its black screen -->
+    <style name="Theme.IqamaHub.Car" parent="android:Theme.DeviceDefault">
+        <item name="android:colorAccent">#4FB896</item>
+    </style>
+
     <style name="Theme.IqamaHub.Popup" parent="android:Theme.DeviceDefault.Light.Dialog">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
