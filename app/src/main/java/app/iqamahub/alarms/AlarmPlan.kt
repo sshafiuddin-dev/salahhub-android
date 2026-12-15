@@ -46,6 +46,9 @@ object AlarmPlan {
         return pick?.takeIf { it in SOUNDS && it != "beep" && it != "bismillah" } ?: if (key == "fajr") "fajr-zahrani" else "makkah"
     }
 
+    /** The page's "Nothing in the car": the adhan is only a notification while Android Auto is connected. */
+    fun carOff(json: String?): Boolean = try { JSONObject(json ?: "{}").optJSONObject("car")?.optString("mode") == "off" } catch (e: Exception) { false }
+
     /** Whether the car plays the dua for riding on connecting: the page's switch, on unless turned off. */
     fun carRide(json: String?): Boolean = try { JSONObject(json ?: "{}").optJSONObject("car")?.optBoolean("ride", true) ?: true } catch (e: Exception) { true }
 

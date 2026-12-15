@@ -383,10 +383,10 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun carClear() { runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) app.iqamahub.car.CarFiles.clear(this@MainActivity) } }
 
-        /** The app's version, and whether this is the test build, for the page's update check (app.js appUpdate). */
+        /** The app's version, whether this is the test build (app.js appUpdate), and what it can do: carOff = "Nothing in the car". */
         @JavascriptInterface
         fun appInfo(): String = org.json.JSONObject().put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
-            .put("test", packageName.endsWith(".debug")).toString()
+            .put("test", packageName.endsWith(".debug")).put("carOff", true).toString()
 
         /** Where the car last stopped (track ids, place, position and time), for the Quran tab's Carry on card; "" if never. */
         @JavascriptInterface
