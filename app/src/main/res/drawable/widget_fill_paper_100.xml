@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make-widget-layouts.mjs -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFF3EDE1" />
+    <corners android:radius="20dp" />
+</shape>

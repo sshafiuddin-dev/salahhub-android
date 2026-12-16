@@ -44,3 +44,30 @@ for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_card', '
     console.log('wrote', `${name}_${look}.xml`);
   }
 }
+
+// The widget setup screen's Background slider: each card look's own background from 10% to solid (0% is no background),
+// with an array per look that the app picks from. Paper and Rounded are one colour; Liquid Glass keeps its gradient and rim.
+const res = new URL('../app/src/main/res/', import.meta.url);
+const BACKGROUNDS = {
+  paper: { radius: 20, color: 'F3EDE1' },
+  rounded: { radius: 28, color: '1B6B52' },
+  liquid: { radius: 28, from: 'FFFFFF', to: 'FFFFFF', rim: '#B3FFFFFF' },
+  liquid_dark: { radius: 28, from: '2A3F66', to: '141F38', rim: '#6678DCEB' },
+};
+let arrays = '';
+for (const [look, b] of Object.entries(BACKGROUNDS)) {
+  let items = '';
+  for (let pct = 10; pct <= 100; pct += 10) {
+    const a = Math.round(pct * 2.55).toString(16).padStart(2, '0').toUpperCase();
+    const fill = b.color
+      ? `    <solid android:color="#${a}${b.color}" />\n`
+      : `    <gradient android:angle="315" android:startColor="#${a}${b.from}" android:endColor="#${a}${b.to}" />\n    <stroke android:width="1dp" android:color="${b.rim}" />\n`;
+    writeFileSync(new URL(`drawable/widget_fill_${look}_${pct}.xml`, res),
+      `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by tools/make-widget-layouts.mjs -->\n<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n${fill}    <corners android:radius="${b.radius}dp" />\n</shape>\n`);
+    items += `        <item>@drawable/widget_fill_${look}_${pct}</item>\n`;
+  }
+  arrays += `    <array name="widget_fill_${look}">\n${items}    </array>\n`;
+}
+writeFileSync(new URL('values/widget_fill.xml', res),
+  `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by tools/make-widget-layouts.mjs -->\n<resources>\n${arrays}</resources>\n`);
+console.log('wrote widget_fill backgrounds');

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make-widget-layouts.mjs -->
+<resources>
+    <array name="widget_fill_paper">
+        <item>@drawable/widget_fill_paper_10</item>
+        <item>@drawable/widget_fill_paper_20</item>
+        <item>@drawable/widget_fill_paper_30</item>
+        <item>@drawable/widget_fill_paper_40</item>
+        <item>@drawable/widget_fill_paper_50</item>
+        <item>@drawable/widget_fill_paper_60</item>
+        <item>@drawable/widget_fill_paper_70</item>
+        <item>@drawable/widget_fill_paper_80</item>
+        <item>@drawable/widget_fill_paper_90</item>
+        <item>@drawable/widget_fill_paper_100</item>
+    </array>
+    <array name="widget_fill_rounded">
+        <item>@drawable/widget_fill_rounded_10</item>
+        <item>@drawable/widget_fill_rounded_20</item>
+        <item>@drawable/widget_fill_rounded_30</item>
+        <item>@drawable/widget_fill_rounded_40</item>
+        <item>@drawable/widget_fill_rounded_50</item>
+        <item>@drawable/widget_fill_rounded_60</item>
+        <item>@drawable/widget_fill_rounded_70</item>
+        <item>@drawable/widget_fill_rounded_80</item>
+        <item>@drawable/widget_fill_rounded_90</item>
+        <item>@drawable/widget_fill_rounded_100</item>
+    </array>
+    <array name="widget_fill_liquid">
+        <item>@drawable/widget_fill_liquid_10</item>
+        <item>@drawable/widget_fill_liquid_20</item>
+        <item>@drawable/widget_fill_liquid_30</item>
+        <item>@drawable/widget_fill_liquid_40</item>
+        <item>@drawable/widget_fill_liquid_50</item>
+        <item>@drawable/widget_fill_liquid_60</item>
+        <item>@drawable/widget_fill_liquid_70</item>
+        <item>@drawable/widget_fill_liquid_80</item>
+        <item>@drawable/widget_fill_liquid_90</item>
+        <item>@drawable/widget_fill_liquid_100</item>
+    </array>
+    <array name="widget_fill_liquid_dark">
+        <item>@drawable/widget_fill_liquid_dark_10</item>
+        <item>@drawable/widget_fill_liquid_dark_20</item>
+        <item>@drawable/widget_fill_liquid_dark_30</item>
+        <item>@drawable/widget_fill_liquid_dark_40</item>
+        <item>@drawable/widget_fill_liquid_dark_50</item>
+        <item>@drawable/widget_fill_liquid_dark_60</item>
+        <item>@drawable/widget_fill_liquid_dark_70</item>
+        <item>@drawable/widget_fill_liquid_dark_80</item>
+        <item>@drawable/widget_fill_liquid_dark_90</item>
+        <item>@drawable/widget_fill_liquid_dark_100</item>
+    </array>
+</resources>
