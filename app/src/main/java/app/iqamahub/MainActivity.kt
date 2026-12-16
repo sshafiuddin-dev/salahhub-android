@@ -8,8 +8,6 @@ import android.graphics.Bitmap
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
 import android.net.ConnectivityManager
@@ -58,14 +56,20 @@ class MainActivity : Activity() {
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
     private var mainFrameFailed = false
     private var insetTop = 0
+    private var insetBottom = 0
+
+    // The heights of the status and navigation bars, in CSS pixels, for the page's padding (--sat, --sab; styles.css)
+    private fun sendInsets() {
+        val d = resources.displayMetrics.density
+        if (::web.isInitialized) web.evaluateJavascript("document.documentElement.style.setProperty('--sat','${insetTop / d}px');document.documentElement.style.setProperty('--sab','${insetBottom / d}px')", null)
+    }
     private var topColor = 0
     private var bottomColor = 0
     private val handler = Handler(Looper.getMainLooper())
 
-    // The strips under the status bar and above the navigation bar take the colours the page shows right next to them: one pixel
-    // just inside the page's top edge and one just inside its bottom edge, near the left side (away from text and icons), copied
-    // from the screen every 2 seconds. So the app looks like one surface whatever is drawn there (the live sky, a dimmed screen,
-    // the bottom bar). Before Android can copy, or if a copy fails, the page's <meta theme-color> is used for both.
+    // The page draws under the transparent status and navigation bars. Their icons are light or dark to suit what the page shows
+    // there: one pixel just inside the page's top edge and one just inside its bottom edge, near the left side (away from text and
+    // icons), copied from the screen every 2 seconds. Before Android can copy, or if a copy fails, the page's <meta theme-color> is used.
     private val pollColors = object : Runnable {
         override fun run() {
             if (customView == null && web.visibility == View.VISIBLE && web.width > 8 && web.height > 8) sampleBars()
@@ -93,10 +97,6 @@ class MainActivity : Activity() {
 
     private fun paintBars(top: Int, bottom: Int) {
         topColor = top; bottomColor = bottom
-        root.background = LayerDrawable(arrayOf(ColorDrawable(bottom), ColorDrawable(top))).apply {
-            setLayerGravity(1, Gravity.TOP)
-            setLayerHeight(1, insetTop)
-        }
         val light = CssColor.isLight(top)
         if (Build.VERSION.SDK_INT >= 30) {
             // each bar's icons follow the colour behind that bar: the page's top for the status bar, its bottom for the navigation bar
@@ -119,16 +119,20 @@ class MainActivity : Activity() {
         root.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                insetTop = bars.top
+                v.setPadding(bars.left, 0, bars.right, 0)
+                insetTop = bars.top; insetBottom = bars.bottom
             } else {
                 @Suppress("DEPRECATION")
-                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                v.setPadding(insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight, 0)
+                @Suppress("DEPRECATION")
                 insetTop = insets.systemWindowInsetTop
+                @Suppress("DEPRECATION")
+                insetBottom = insets.systemWindowInsetBottom
             }
+            sendInsets()
             if (topColor != 0) paintBars(topColor, bottomColor)
-            // The padding above already keeps the page clear of the bars. Passing the insets on would let the WebView
-            // report them again as env(safe-area-inset-*), and the page would pad itself a second time (bottom bar and header).
+            // The page runs under the top and bottom bars and pads itself by --sat and --sab (sendInsets). The insets are consumed so
+            // the WebView does not also report them as env(safe-area-inset-*): that would pad the header and the bottom bar twice.
             if (Build.VERSION.SDK_INT >= 30) {
                 WindowInsets.CONSUMED
             } else {
@@ -240,6 +244,7 @@ class MainActivity : Activity() {
 
         override fun onPageFinished(view: WebView, url: String?) {
             if (!mainFrameFailed) { offline.visibility = View.GONE; web.visibility = View.VISIBLE }
+            sendInsets() // a new page starts without them
         }
     }
 
