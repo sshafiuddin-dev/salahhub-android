@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Liquid Glass (dark) widgets: navy glass with a teal rim; opaque enough to read over a bright wallpaper -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#A62A3F66" android:endColor="#99141F38" />
+    <stroke android:width="1dp" android:color="#6678DCEB" />
+    <corners android:radius="28dp" />
+</shape>

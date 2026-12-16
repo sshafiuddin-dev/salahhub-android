@@ -9,12 +9,12 @@
     android:padding="12dp">
 
     <TextView android:id="@+id/kind" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="@color/r_accent" android:textSize="12sp" />
+        android:textColor="@color/r_ink" android:textSize="12sp" />
     <TextView android:id="@+id/ar" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="4dp" android:gravity="end"
-        android:textColor="@color/ink" android:textDirection="rtl" android:textSize="17sp" />
+        android:textColor="@color/r_ink" android:textDirection="rtl" android:textSize="17sp" />
     <TextView android:id="@+id/en" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="4dp" android:textColor="@color/ink" android:textSize="13sp" />
+        android:layout_marginTop="4dp" android:textColor="@color/r_ink" android:textSize="13sp" />
     <TextView android:id="@+id/src" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="4dp" android:textColor="@color/muted" android:textSize="11sp" />
+        android:layout_marginTop="4dp" android:textColor="@color/r_muted" android:textSize="11sp" />
 </LinearLayout>

@@ -15,15 +15,15 @@
         android:orientation="horizontal">
 
         <TextView android:id="@+id/what" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/r_accent" android:textSize="15sp" />
+            android:textColor="@color/r_ink" android:textSize="15sp" />
         <Chronometer android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="6dp" android:textColor="@color/r_accent" android:textSize="18sp" android:textStyle="bold" />
+            android:layout_marginStart="6dp" android:textColor="@color/r_ink" android:textSize="18sp" android:textStyle="bold" />
         <TextView android:id="@+id/at" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="6dp" android:textColor="@color/muted" android:textSize="13sp" />
+            android:layout_marginStart="6dp" android:textColor="@color/r_muted" android:textSize="13sp" />
     </LinearLayout>
 
     <TextView android:id="@+id/weather" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="2dp" android:maxLines="1" android:ellipsize="end" android:textColor="@color/muted" android:textSize="13sp" />
+        android:layout_marginTop="2dp" android:maxLines="1" android:ellipsize="end" android:textColor="@color/r_muted" android:textSize="13sp" />
 
     <ListView
         android:id="@+id/list"
@@ -36,5 +36,5 @@
         android:scrollbars="none" />
 
     <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:gravity="center" android:text="@string/widget_open" android:textColor="@color/muted" android:textSize="13sp" />
+        android:gravity="center" android:text="@string/widget_open" android:textColor="@color/r_muted" android:textSize="13sp" />
 </LinearLayout>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Rounded widgets' card -->
+<!-- The Rounded widgets' card: solid green -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/paper" />
+    <solid android:color="@color/r_accent" />
     <corners android:radius="28dp" />
 </shape>

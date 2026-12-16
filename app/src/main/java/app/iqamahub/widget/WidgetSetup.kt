@@ -18,7 +18,7 @@ import app.iqamahub.alarms.Alarms
 
 /**
  * The short setup screen when a widget is added (and, on Android 12+, when it is long-pressed and reconfigured):
- * Paper, Rounded, or transparent with white or dark text, each shown as it will look, with the real next prayer.
+ * Paper, Rounded, Liquid Glass (light or dark), or transparent with white or dark text, each shown as it will look, with the real next prayer.
  * Leaving without a choice keeps a new widget off the home screen.
  */
 class WidgetSetup : Activity() {
@@ -45,6 +45,7 @@ class WidgetSetup : Activity() {
         // each transparent look is shown on the kind of wallpaper it suits
         for ((style, label, wall) in listOf(Triple(Style.PAPER, R.string.style_paper, 0xFF8A9BAD.toInt()),
                 Triple(Style.ROUNDED, R.string.style_rounded, 0xFF8A9BAD.toInt()),
+                Triple(Style.LIQUID, R.string.style_liquid, 0xFF4F8F86.toInt()), Triple(Style.LIQUID_DARK, R.string.style_liquid_dark, 0xFF14213A.toInt()),
                 Triple(Style.WHITE, R.string.style_white, 0xFF34495E.toInt()), Triple(Style.DARK, R.string.style_dark, 0xFFDCE3EA.toInt()))) {
             val preview = runCatching { RemoteViews(packageName, style.next).also { Widgets.head(this, it, next, now, open) }.apply(this, list) }.getOrNull()
             if (preview != null) {

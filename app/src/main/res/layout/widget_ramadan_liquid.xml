@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make-widget-layouts.mjs from widget_ramadan.xml (liquid): edit that file and run it again -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_liquid"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView android:id="@+id/rm_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="@color/lg_accent" android:textSize="19sp" android:textStyle="bold"
+            android:shadowColor="@color/lg_shadow" android:shadowDy="0" android:shadowRadius="3" />
+    <TextView android:id="@+id/rm_ar" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:gravity="center" android:textColor="@color/lg_ink" android:textDirection="rtl" android:textSize="22sp"
+            android:shadowColor="@color/lg_shadow" android:shadowDy="0" android:shadowRadius="3" />
+    <TextView android:id="@+id/rm_tr" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="@color/lg_muted" android:textSize="13sp" android:textStyle="italic"
+            android:shadowColor="@color/lg_shadow" android:shadowDy="0" android:shadowRadius="3" />
+    <TextView android:id="@+id/rm_en" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="@color/lg_ink" android:textSize="13sp"
+            android:shadowColor="@color/lg_shadow" android:shadowDy="0" android:shadowRadius="3" />
+    <TextView android:id="@+id/rm_src" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="2dp" android:gravity="center" android:textColor="@color/lg_muted" android:textSize="11sp"
+            android:shadowColor="@color/lg_shadow" android:shadowDy="0" android:shadowRadius="3" />
+</LinearLayout>
