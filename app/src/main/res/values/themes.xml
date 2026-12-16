@@ -16,8 +16,18 @@
     <color name="w_dark_shadow">#B3FFFFFF</color>
     <color name="w_dark_row_on">#24000000</color>
 
-    <!-- The Rounded widget look: paper cards with the green of the web app's Rounded theme -->
+    <!-- The Rounded widget look: the solid green card and cream text of the web app's Rounded countdown card -->
     <color name="r_accent">#1B6B52</color>
+    <color name="r_ink">#FFFBF8F1</color>
+    <color name="r_muted">#FFD6E4DC</color>
+    <!-- The Liquid Glass widget looks: a see-through fill with a rim (a widget cannot blur what is behind it). Light: deep teal text with a white glow; dark: navy glass, pale text -->
+    <color name="lg_ink">#FF10343A</color>
+    <color name="lg_muted">#FF1F4A50</color>
+    <color name="lg_accent">#FF0E4F44</color>
+    <color name="lg_shadow">#99FFFFFF</color>
+    <color name="lgd_ink">#FFE8F3F6</color>
+    <color name="lgd_muted">#FFB8CCD4</color>
+    <color name="lgd_accent">#FF7FE0D0</color>
     <!-- Android Auto's accent (AndroidManifest): a lighter green that reads on its black screen -->
     <style name="Theme.IqamaHub.Car" parent="android:Theme.DeviceDefault">
         <item name="android:colorAccent">#4FB896</item>

@@ -10,13 +10,13 @@
     android:padding="12dp">
 
     <TextView android:id="@+id/rm_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:gravity="center" android:textColor="@color/r_accent" android:textSize="19sp" android:textStyle="bold" />
+        android:gravity="center" android:textColor="@color/r_ink" android:textSize="19sp" android:textStyle="bold" />
     <TextView android:id="@+id/rm_ar" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="6dp" android:gravity="center" android:textColor="@color/ink" android:textDirection="rtl" android:textSize="22sp" />
+        android:layout_marginTop="6dp" android:gravity="center" android:textColor="@color/r_ink" android:textDirection="rtl" android:textSize="22sp" />
     <TextView android:id="@+id/rm_tr" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:gravity="center" android:textColor="@color/muted" android:textSize="13sp" android:textStyle="italic" />
+        android:gravity="center" android:textColor="@color/r_muted" android:textSize="13sp" android:textStyle="italic" />
     <TextView android:id="@+id/rm_en" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:gravity="center" android:textColor="@color/ink" android:textSize="13sp" />
+        android:gravity="center" android:textColor="@color/r_ink" android:textSize="13sp" />
     <TextView android:id="@+id/rm_src" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="2dp" android:gravity="center" android:textColor="@color/muted" android:textSize="11sp" />
+        android:layout_marginTop="2dp" android:gravity="center" android:textColor="@color/r_muted" android:textSize="11sp" />
 </LinearLayout>

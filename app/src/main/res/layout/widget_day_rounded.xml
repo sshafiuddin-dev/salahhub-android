@@ -17,13 +17,13 @@
         android:paddingEnd="8dp">
 
         <TextView android:id="@+id/what" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/r_accent" android:textSize="15sp" />
+            android:textColor="@color/r_ink" android:textSize="15sp" />
         <Chronometer android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="6dp" android:textColor="@color/r_accent" android:textSize="18sp" android:textStyle="bold" />
+            android:layout_marginStart="6dp" android:textColor="@color/r_ink" android:textSize="18sp" android:textStyle="bold" />
         <TextView android:id="@+id/at" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="6dp" android:textColor="@color/muted" android:textSize="13sp" />
+            android:layout_marginStart="6dp" android:textColor="@color/r_muted" android:textSize="13sp" />
         <TextView android:id="@+id/date" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/muted" android:textSize="13sp" />
+            android:gravity="end" android:textColor="@color/r_muted" android:textSize="13sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -36,9 +36,9 @@
 
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
-            android:text="@string/adhan" android:textColor="@color/muted" android:textSize="12sp" />
+            android:text="@string/adhan" android:textColor="@color/r_muted" android:textSize="12sp" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
-            android:text="@string/iqama" android:textColor="@color/muted" android:textSize="12sp" />
+            android:text="@string/iqama" android:textColor="@color/r_muted" android:textSize="12sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -52,11 +52,11 @@
         android:paddingEnd="8dp">
 
         <TextView android:id="@+id/name0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
-            android:textColor="@color/ink" android:textSize="14sp" />
+            android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/adhan0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/iqama0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -70,11 +70,11 @@
         android:paddingEnd="8dp">
 
         <TextView android:id="@+id/name1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
-            android:textColor="@color/ink" android:textSize="14sp" />
+            android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/adhan1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/iqama1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -88,11 +88,11 @@
         android:paddingEnd="8dp">
 
         <TextView android:id="@+id/name2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
-            android:textColor="@color/ink" android:textSize="14sp" />
+            android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/adhan2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/iqama2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -106,11 +106,11 @@
         android:paddingEnd="8dp">
 
         <TextView android:id="@+id/name3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
-            android:textColor="@color/ink" android:textSize="14sp" />
+            android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/adhan3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/iqama3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -124,11 +124,11 @@
         android:paddingEnd="8dp">
 
         <TextView android:id="@+id/name4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
-            android:textColor="@color/ink" android:textSize="14sp" />
+            android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/adhan4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/iqama4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -142,10 +142,10 @@
         android:paddingEnd="8dp">
 
         <TextView android:id="@+id/name5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
-            android:textColor="@color/ink" android:textSize="14sp" />
+            android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/adhan5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
         <TextView android:id="@+id/iqama5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
+            android:gravity="end" android:textColor="@color/r_ink" android:textSize="14sp" />
     </LinearLayout>
 </LinearLayout>

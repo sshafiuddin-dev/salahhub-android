@@ -30,7 +30,9 @@
     <string name="widget_info">Prayer, weather, dua and hadith</string>
     <string name="widget_ramadan">Ramadan countdown</string>
     <string name="style_paper">Paper</string>
-    <string name="style_rounded">Rounded, with green</string>
+    <string name="style_rounded">Rounded, green card</string>
+    <string name="style_liquid">Liquid Glass, light</string>
+    <string name="style_liquid_dark">Liquid Glass, dark</string>
     <string name="style_white">Transparent, white text</string>
     <string name="style_dark">Transparent, dark text</string>
     <string name="iqama">Iqama</string>

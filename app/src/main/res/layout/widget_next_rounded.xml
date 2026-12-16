@@ -14,14 +14,14 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textColor="@color/r_accent"
+        android:textColor="@color/r_ink"
         android:textSize="14sp" />
 
     <Chronometer
         android:id="@+id/count"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/r_accent"
+        android:textColor="@color/r_ink"
         android:textSize="26sp"
         android:textStyle="bold" />
 
@@ -29,6 +29,6 @@
         android:id="@+id/at"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/muted"
+        android:textColor="@color/r_muted"
         android:textSize="13sp" />
 </LinearLayout>
