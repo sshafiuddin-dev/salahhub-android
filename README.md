@@ -2,7 +2,7 @@
 
 One app (`app.iqamahub`) for phone, Android TV and, later, Android Auto. It shows https://iqamahub.app in a WebView locked to that site, and native services are added phase by phase. Sideload only; there is no Play Store plan.
 
-Status: **Phase 1** (shell, CI, install). The web app is in [salahhub](https://github.com/sshafiuddin-dev/salahhub); the plan and test cases are in the Claude Project and test document.
+Status: the WebView shell, offline screen, native adhan and alert alarms, home-screen widgets and Android Auto are in; Android TV uses the same app. The web app is in [salahhub](https://github.com/sshafiuddin-dev/salahhub); the plan and test cases are in the Claude Project and test document.
 
 ## Install a build
 
@@ -40,7 +40,7 @@ JDK 17, Android SDK 36, Gradle 8.13: `gradle testDebugUnitTest assembleDebug`. (
 
 ## Layout
 
-- `app/src/main/java/app/iqamahub/MainActivity.kt`: the WebView shell (location, fullscreen, Back, offline screen).
+- `app/src/main/java/app/iqamahub/MainActivity.kt`: the WebView shell (location, fullscreen, Back, offline screen). It pads the page by the system bars and consumes the insets, so the page's `env(safe-area-inset-*)` stays 0.
 - `app/src/main/java/app/iqamahub/UrlPolicy.kt`: which links stay in the app, open elsewhere, or are blocked. Unit-tested.
 - `app/src/main/java/app/iqamahub/times/`: the prayer-times math, ported from the web app's `lib/PrayTimes.js` and checked against it (`tools/make-golden.mjs`).
 - `app/src/main/java/app/iqamahub/alarms/`: adhan and alert alarms. The page hands over its next 7 days of alerts (`pushAlarms()` in the web app's `app.js`) through `window.IqamaApp`; the app keeps them, rings them with the app closed, and carries on alone with each prayer's adhan and before-adhan alerts for 30 days after that. Iqama alerts need the masjid's times, so they continue once the app is opened again.
