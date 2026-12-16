@@ -51,20 +51,20 @@ class RamadanWidget : AppWidgetProvider() {
 }
 
 /** A widget's look, picked on the setup screen (WidgetSetup): its layouts and the colours for the next prayer's row. */
-enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val ink: Int, val accent: Int, val rowOn: Int) {
+enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val ink: Int, val accent: Int, val rowOn: Int, val bg: Int = 0, val fills: Int = 0) {
     PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_card, R.layout.widget_ramadan,
-        R.color.ink, R.color.accent, R.drawable.widget_row_on),
+        R.color.ink, R.color.accent, R.drawable.widget_row_on, R.drawable.widget_bg, R.array.widget_fill_paper),
     WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.layout.widget_info_white, R.layout.widget_card_white, R.layout.widget_ramadan_white,
         R.color.w_white_ink, R.color.w_white_accent, R.drawable.widget_row_on_white),
     DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_card_dark, R.layout.widget_ramadan_dark,
         R.color.w_dark_ink, R.color.w_dark_accent, R.drawable.widget_row_on_dark),
     // last, because a widget keeps its look by number
     ROUNDED(R.layout.widget_next_rounded, R.layout.widget_day_rounded, R.layout.widget_info_rounded, R.layout.widget_card_rounded, R.layout.widget_ramadan_rounded,
-        R.color.r_ink, R.color.r_ink, R.drawable.widget_row_on_rounded),
+        R.color.r_ink, R.color.r_ink, R.drawable.widget_row_on_rounded, R.drawable.widget_bg_rounded, R.array.widget_fill_rounded),
     LIQUID(R.layout.widget_next_liquid, R.layout.widget_day_liquid, R.layout.widget_info_liquid, R.layout.widget_card_liquid, R.layout.widget_ramadan_liquid,
-        R.color.lg_ink, R.color.lg_accent, R.drawable.widget_row_on_liquid),
+        R.color.lg_ink, R.color.lg_accent, R.drawable.widget_row_on_liquid, R.drawable.widget_bg_liquid, R.array.widget_fill_liquid),
     LIQUID_DARK(R.layout.widget_next_liquid_dark, R.layout.widget_day_liquid_dark, R.layout.widget_info_liquid_dark, R.layout.widget_card_liquid_dark, R.layout.widget_ramadan_liquid_dark,
-        R.color.lgd_ink, R.color.lgd_accent, R.drawable.widget_row_on_liquid_dark),
+        R.color.lgd_ink, R.color.lgd_accent, R.drawable.widget_row_on_liquid_dark, R.drawable.widget_bg_liquid_dark, R.array.widget_fill_liquid_dark),
 }
 
 /**
@@ -86,7 +86,23 @@ object Widgets {
 
     fun setStyle(ctx: Context, id: Int, style: Style) = looks(ctx).edit().putInt("style$id", style.ordinal).apply()
 
-    fun forget(ctx: Context, ids: IntArray) = looks(ctx).edit().apply { ids.forEach { remove("style$it") } }.apply()
+    // How solid the background is, 0 to 100 in tens; -1 leaves the look as designed
+    fun opacity(ctx: Context, id: Int): Int = looks(ctx).getInt("bg$id", -1)
+
+    fun setOpacity(ctx: Context, id: Int, pct: Int) = looks(ctx).edit().putInt("bg$id", pct).apply()
+
+    fun forget(ctx: Context, ids: IntArray) = looks(ctx).edit().apply { ids.forEach { remove("style$it"); remove("bg$it") } }.apply()
+
+    // The two text-only looks have no background to change. Set every time, as the launcher keeps what was set before
+    fun paint(ctx: Context, v: RemoteViews, style: Style, pct: Int) {
+        if (style.bg == 0) return
+        val fill = when {
+            pct < 0 -> style.bg
+            pct < 10 -> 0
+            else -> ctx.resources.obtainTypedArray(style.fills).let { a -> a.getResourceId(pct / 10 - 1, style.bg).also { a.recycle() } }
+        }
+        v.setInt(R.id.widget, "setBackgroundResource", fill)
+    }
 
     fun update(ctx: Context) {
         val wm = AppWidgetManager.getInstance(ctx)
@@ -101,8 +117,9 @@ object Widgets {
         val next = WidgetPlan.next(days, now)
         val today = LocalDate.now()
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        for (id in small) wm.updateAppWidget(id, RemoteViews(ctx.packageName, style(ctx, id).next).also { head(ctx, it, next, now, open) })
+        for (id in small) wm.updateAppWidget(id, style(ctx, id).let { st -> RemoteViews(ctx.packageName, st.next).also { paint(ctx, it, st, opacity(ctx, id)); head(ctx, it, next, now, open) } })
         for (id in wide) wm.updateAppWidget(id, style(ctx, id).let { st -> RemoteViews(ctx.packageName, st.day).also { v ->
+            paint(ctx, v, st, opacity(ctx, id))
             head(ctx, v, next, now, open)
             val rows = next?.day?.rows.orEmpty()
             v.setTextViewText(R.id.date, next?.day?.label.orEmpty())
@@ -120,6 +137,7 @@ object Widgets {
             }
         } })
         for (id in info) wm.updateAppWidget(id, style(ctx, id).let { st -> RemoteViews(ctx.packageName, st.info).also { v ->
+            paint(ctx, v, st, opacity(ctx, id))
             head(ctx, v, next, now, open)
             val wx = Weather.line(ctx)
             v.setTextViewText(R.id.weather, wx.orEmpty())
@@ -138,6 +156,7 @@ object Widgets {
             ?: WidgetPlan.ramadan(plan)?.let { r -> WidgetPlan.ramadanLine(r, today)?.let { (text, dua) ->
                 if (dua) RmLine(text, r.ar, r.tr, r.en, "") else RmLine(text, "", "", "", "") } }
         for (id in rm) wm.updateAppWidget(id, RemoteViews(ctx.packageName, style(ctx, id).ramadan).also { v ->
+            paint(ctx, v, style(ctx, id), opacity(ctx, id))
             v.setOnClickPendingIntent(R.id.widget, open)
             v.setTextViewText(R.id.rm_text, rmLine?.text?.ifEmpty { null } ?: ctx.getString(R.string.widget_open))
             for ((view, text) in listOf(R.id.rm_ar to rmLine?.ar, R.id.rm_tr to rmLine?.tr, R.id.rm_en to rmLine?.en, R.id.rm_src to rmLine?.src)) {
