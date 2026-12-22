@@ -38,6 +38,8 @@ object Alarms {
     /** The page's hand-over: keep it and set the alarm for its first alert. */
     fun save(ctx: Context, json: String) {
         prefs(ctx).edit().putString(PLAN, json).apply()
+        // the wake-up alarm turned off (or alerts altogether): a snooze still waiting goes too
+        if (AlarmPlan.alerts(json, System.currentTimeMillis()).none { it.wake != null }) WakeReceiver.cancel(ctx)
         schedule(ctx)
         Silence.save(ctx, json) // the same hand-over says when to quiet the phone for salah
         Weather.fromPage(ctx, json) // the page's weather reading, fresher than the hourly fetch
@@ -81,6 +83,18 @@ object Alarms {
         val after = maxOf(now - LATE_MS, p.getLong(LAST, 0))
         val due = AlarmPlan.alerts(p.getString(PLAN, null), after).filter { it.at <= now + 1_000 }
         p.edit().putLong(LAST, now + 1_000).apply()
+        // the wake-up alarm rings on its own; anything else due at the same moment is only a message
+        due.firstOrNull { it.wake != null }?.let { w ->
+            WakeService.ring(ctx, WakePlan.withLook(w.wake!!, p.getString(PLAN, null)))
+            val others = due.filter { it.wake == null }
+            if (others.isNotEmpty()) notify(ctx, others.joinToString("\n") { AlarmPlan.noteLine(it) })
+            return schedule(ctx)
+        }
+        // Fajr has come: a wake-up alarm still ringing or snoozed makes way for its adhan
+        if (due.any { it.kind == "adhan" && it.key == "fajr" }) {
+            if (WakeService.ringing != null) ctx.startService(Intent(ctx, WakeService::class.java).setAction(WakeService.STOP))
+            WakeReceiver.cancel(ctx)
+        }
         // in the car (Android Auto), an adhan is said aloud and played through the car, the recitation pausing for it
         val adhan = due.firstOrNull { it.kind == "adhan" && it.key in AlarmPlan.PRAYERS }
         if (adhan != null && app.iqamahub.car.CarService.inCar(ctx)) {

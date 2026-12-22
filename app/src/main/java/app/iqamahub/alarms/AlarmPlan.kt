@@ -6,7 +6,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** One alert to ring: when (ms since 1970), the message, and the sound file in assets/audio (null: message only). */
-data class Alert(val at: Long, val text: String, val sound: String?, val kind: String = "", val key: String = "")
+data class Alert(val at: Long, val text: String, val sound: String?, val kind: String = "", val key: String = "", val wake: String? = null)
 
 /**
  * Turns what the web page handed over (pushAlarms() in the web app's app.js) into the alerts still to come.
@@ -29,7 +29,8 @@ object AlarmPlan {
             val events = o.optJSONArray("events")
             for (i in 0 until (events?.length() ?: 0)) {
                 val e = events!!.getJSONObject(i)
-                out += Alert(e.getLong("at"), e.optString("text"), sound(e), e.optString("kind"), e.optString("key"))
+                out += Alert(e.getLong("at"), e.optString("text"), sound(e), e.optString("kind"), e.optString("key"),
+                    if (e.optString("kind") == WakePlan.KIND) e.toString() else null)
             }
             o.optJSONObject("carry")?.let { out += carry(it, carryDays) }
             out.filter { it.at > after }.sortedBy { it.at }

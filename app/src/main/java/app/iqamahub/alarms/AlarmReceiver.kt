@@ -16,7 +16,7 @@ class AlarmReceiver : BroadcastReceiver() {
             FIRE -> Alarms.fire(ctx)
             Silence.TICK -> Silence.tick(ctx)
             Countdown.TICK -> Countdown.schedule(ctx) // only redraws the countdown from the saved times
-            else -> { Alarms.schedule(ctx); Silence.tick(ctx); Widgets.update(ctx); Countdown.schedule(ctx) }
+            else -> { WakeReceiver.restore(ctx); Alarms.schedule(ctx); Silence.tick(ctx); Widgets.update(ctx); Countdown.schedule(ctx) }
         }
     }
 }

@@ -47,6 +47,10 @@ JDK 17, Android SDK 36, Gradle 8.13: `gradle testDebugUnitTest assembleDebug`. (
 - `app/src/main/java/app/iqamahub/widget/`: the home-screen widgets and their setup screen (Paper, Rounded with a solid green card, Liquid Glass light or dark, or transparent with white or dark text). The Rounded, Liquid Glass and transparent layouts are made from the paper ones: after changing `res/layout/widget_next.xml` or `widget_day.xml`, run `node tools/make-widget-layouts.mjs`.
 - `.github/workflows/build.yml`: tests, lint, debug APK, signed release on tags. Actions are pinned to commits; Dependabot moves them.
 
+## Wake-up alarm
+
+The page sends Tahajjud wake-up times as events with `kind: "wake"` (`alarms/WakePlan.kt` lists the fields), plus a top-level `wake` object with the theme's colours. It rings over and over (`WakeService`) with a full screen that shows over the lock screen (`WakeActivity`), until Stop or Snooze; after 10 minutes with no answer it snoozes itself, and gives up at Fajr. `appInfo().wake` tells the page this build can ring it. The fonts in `assets/fonts/` are the web app's own (SIL Open Font License, texts beside them).
+
 ## Sounds
 
 `app/src/main/assets/audio/` holds the web app's own alert sounds, copied unchanged from its `audio/` folder: the adhan recordings bundled with the open-source [Adhan Clock](https://github.com/adhanclock/PWA), and hisnmuslim.com's Bismillah recording (only 5.5 to 6.6 s plays). `beep.wav` is made by `node tools/make-beep.mjs /path/to/salahhub` from the web app's `beepWav()`. See the web app's `CREDITS.md`.
