@@ -355,6 +355,19 @@ class MainActivity : Activity() {
             }
         }
 
+        /** "Try the alarm now": rings the wake-up alarm at once. [json] is one wake event, with its "look". */
+        @JavascriptInterface
+        fun tryWake(json: String) {
+            if (json.length > 10_000) return
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                askNotifications(forQuran = true)
+                app.iqamahub.alarms.WakeService.ring(this@MainActivity, json)
+                // the app is on screen, where Android shows only a banner for a full-screen alarm: open the screen itself
+                handler.postDelayed({ if (app.iqamahub.alarms.WakeService.ringing != null) startActivity(Intent(this@MainActivity, app.iqamahub.alarms.WakeActivity::class.java)) }, 300)
+            }
+        }
+
         /** Save a backup (Settings, About): Android's own Save screen, as a WebView cannot download a file the page made. */
         @JavascriptInterface
         fun saveFile(name: String, text: String) {
@@ -398,7 +411,7 @@ class MainActivity : Activity() {
         /** The app's version, whether this is the test build (app.js appUpdate), and what it can do: carOff = "Nothing in the car". */
         @JavascriptInterface
         fun appInfo(): String = org.json.JSONObject().put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
-            .put("test", packageName.endsWith(".debug")).put("carOff", true).toString()
+            .put("test", packageName.endsWith(".debug")).put("carOff", true).put("wake", true).toString()
 
         /** Where the car last stopped (track ids, place, position and time), for the Quran tab's Carry on card; "" if never. */
         @JavascriptInterface
@@ -435,6 +448,7 @@ class MainActivity : Activity() {
             .put("popup", android.provider.Settings.canDrawOverlays(this@MainActivity))
             .put("nearby", BtConnect.allowed(this@MainActivity))
             .put("sdk", Build.VERSION.SDK_INT)
+            .put("fullscreen", Build.VERSION.SDK_INT < 34 || (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager).canUseFullScreenIntent())
             .put("auto", try { packageManager.getPackageInfo(AUTO, 0); true } catch (e: Exception) { false }).toString()
 
         /** Allow and Manage there: Android's permission dialog, or the one screen where it is changed (the page checks again after). */
@@ -468,6 +482,7 @@ class MainActivity : Activity() {
                     "battery" -> Intent(if ((getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName))
                         android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS else android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)
                     "silence" -> Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                    "fullscreen" -> if (Build.VERSION.SDK_INT >= 34) Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg) else null
                     "auto" -> packageManager.getLaunchIntentForPackage(AUTO)
                     else -> null
                 } ?: return@runOnUiThread

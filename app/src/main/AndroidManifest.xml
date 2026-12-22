@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- The Tahajjud wake-up alarm's screen over the lock screen -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- Silent or Do Not Disturb for salah, when the user allows it (Silence) -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- "Carry on?" when a speaker or car stereo connects (carry/BtConnect): knowing it connected, and the popup -->
@@ -80,6 +82,23 @@
             android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- The wake-up alarm: its ringing screen, the sound, and the snooze's own system alarm. None exported -->
+        <activity
+            android:name=".alarms.WakeActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:directBootAware="true"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.IqamaHub" />
+        <service
+            android:name=".alarms.WakeService"
+            android:directBootAware="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".alarms.WakeReceiver" android:directBootAware="true" android:exported="false" />
 
         <!-- The widgets' setup screen: the launcher opens it when a widget is added, so it must be exported -->
         <activity
