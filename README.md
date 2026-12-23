@@ -65,6 +65,8 @@ There is one recitation at a time: if the phone is playing when the car connects
 
 When an adhan comes while Android Auto is connected, the car says the time and plays the adhan, even for a prayer whose alert is Message only. Settings, Adhan and alerts can change that to the time only, or to **Nothing in the car**, which leaves just the notification.
 
+While an adhan, the wake-up alarm or a car dua plays, other apps' audio is paused and carried on after; on phones the media volume is also muted during an alert (`Quiet.kt`; not on TV, where one volume serves both).
+
 On connecting, the car plays the dua for riding (Hisn al-Muslim, recording 096) and then says the next prayer, unless that is turned off in Settings, Adhan and alerts. Android Auto gives media apps no connect event, so "connecting" is Android Auto asking IqamaHub for its root after 30 minutes without doing so. The riding dua and the full travel dua (097) are fetched once and kept on the phone (`car/RideDua.kt`); both are also under **Prayer**, and the riding dua's screen has **Full travel dua**.
 
 Android Auto only lists apps installed from the Play Store, so for this sideloaded app turn on unknown sources once, on the phone:

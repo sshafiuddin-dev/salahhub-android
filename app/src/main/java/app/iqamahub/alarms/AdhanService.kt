@@ -20,6 +20,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import app.iqamahub.Quiet
 import app.iqamahub.Page
 import app.iqamahub.R
 
@@ -67,6 +68,7 @@ class AdhanService : Service() {
         Page.media("interrupt") // a playing recitation steps aside, and comes back when this ends (quran.js)
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
         val am = getSystemService(AudioManager::class.java)
+        Quiet.start(this, "adhan", mute = true) // before this alert's own session, which would take the key
         focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build().also { am.requestAudioFocus(it) }
         // Shown to Android as what is playing, so the volume buttons (screen locked or not), a headset button
         // or the system's media controls silence the alert instead of changing the volume.
@@ -123,6 +125,7 @@ class AdhanService : Service() {
     private fun finish() {
         Page.media("resume") // only does anything if the recitation stepped aside for this sound
         release()
+        Quiet.end(this, "adhan")
         if (text.isEmpty()) stopForeground(STOP_FOREGROUND_REMOVE)
         else {
             // the sound is over: the same notification turns into the alert's message, without Stop, then is let go of,
@@ -136,6 +139,7 @@ class AdhanService : Service() {
 
     override fun onDestroy() {
         release()
+        Quiet.end(this, "adhan")
         super.onDestroy()
     }
 }
