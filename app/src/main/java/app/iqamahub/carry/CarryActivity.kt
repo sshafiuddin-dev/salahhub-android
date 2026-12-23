@@ -17,7 +17,6 @@ import android.widget.TextView
 import app.iqamahub.AutoPlay
 import app.iqamahub.R
 import app.iqamahub.car.CarService
-import app.iqamahub.quran.QuranService
 
 /** "Carry on … ?" over whatever is on screen, the lock screen too: Play or Skip. Unanswered, it leaves the notification. */
 class CarryActivity : Activity() {
@@ -28,7 +27,7 @@ class CarryActivity : Activity() {
     private var detail = ""
     private val unanswered = Runnable {
         AutoPlay.quiet(0)
-        if (!QuranService.playing && !CarService.playing) AutoPlay.ask(this, surah, detail, BtConnect.play(this))
+        if (!CarService.playing) AutoPlay.ask(this, surah, detail, BtConnect.play(this))
         finish()
     }
 
