@@ -56,11 +56,13 @@ class MainActivity : Activity() {
     private var mainFrameFailed = false
     private var insetTop = 0
     private var insetBottom = 0
+    private var insetLeft = 0 // the camera cut-out beside a full screen page; 0 otherwise, where the root pads for it
+    private var insetRight = 0
 
     // The heights of the status and navigation bars, in CSS pixels, for the page's padding (--sat, --sab; styles.css)
     private fun sendInsets() {
         val d = resources.displayMetrics.density
-        if (::web.isInitialized) web.evaluateJavascript("document.documentElement.style.setProperty('--sat','${insetTop / d}px');document.documentElement.style.setProperty('--sab','${insetBottom / d}px')", null)
+        if (::web.isInitialized) web.evaluateJavascript("document.documentElement.style.setProperty('--sat','${insetTop / d}px');document.documentElement.style.setProperty('--sab','${insetBottom / d}px');document.documentElement.style.setProperty('--sal','${insetLeft / d}px');document.documentElement.style.setProperty('--sar','${insetRight / d}px')", null)
     }
     private var topColor = 0
     private var bottomColor = 0
@@ -118,7 +120,9 @@ class MainActivity : Activity() {
         root.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                v.setPadding(bars.left, 0, bars.right, 0)
+                val full = customView != null // full screen uses the whole width; the page keeps clear of the cut-out itself
+                v.setPadding(if (full) 0 else bars.left, 0, if (full) 0 else bars.right, 0)
+                insetLeft = if (full) bars.left else 0; insetRight = if (full) bars.right else 0
                 insetTop = bars.top; insetBottom = bars.bottom
             } else {
                 @Suppress("DEPRECATION")
@@ -285,6 +289,7 @@ class MainActivity : Activity() {
             root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             web.visibility = View.GONE
             hideSystemBars(true)
+            root.requestApplyInsets()
         }
 
         override fun onHideCustomView() {
@@ -295,6 +300,7 @@ class MainActivity : Activity() {
             customViewCallback = null
             web.visibility = View.VISIBLE
             hideSystemBars(false)
+            root.requestApplyInsets()
         }
     }
 
