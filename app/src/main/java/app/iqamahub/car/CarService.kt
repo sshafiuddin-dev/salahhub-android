@@ -14,6 +14,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Icon
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -239,8 +241,8 @@ class CarService : MediaBrowserServiceCompat() {
                 override fun onPlayFromSearch(query: String?, extras: Bundle?) = voice(query) // "Hey Google, play Surah Al-Mulk on IqamaHub"
                 override fun onPause() { if (Quiet.justSent()) return; cancelRetry(); carry = false; if (duaPlayer != null) return endDua(); if (adhanText != null) return endAdhan(); tts?.stop(); pause() } // Stop during the adhan: the recitation carries on
                 override fun onStop() { cancelRetry(); carry = false; if (duaPlayer != null) endDua() else if (adhanText != null) endAdhan() else stopAll() }
-                override fun onSkipToNext() = go(at + 1)
-                override fun onSkipToPrevious() { if ((player?.currentPosition ?: 0) > 5_000) player?.seekTo(0) else go(at - 1) }
+                override fun onSkipToNext() = go(reachable(at + 1, 1))
+                override fun onSkipToPrevious() { if ((player?.currentPosition ?: 0) > 5_000) player?.seekTo(0) else go(reachable(at - 1, -1)) }
                 override fun onSeekTo(pos: Long) { player?.seekTo(pos.toInt()); show() }
                 override fun onSkipToQueueItem(id: Long) = go(id.toInt()) // a surah picked in Up next
                 override fun onCustomAction(action: String, extras: Bundle?) {
@@ -639,11 +641,12 @@ class CarService : MediaBrowserServiceCompat() {
             setOnCompletionListener {
                 keep()
                 val n = CarQuran.after(repeat, at, queue.size)
-                if (n < 0) { prefs(this@CarService).edit().remove("last").apply(); stopAll(); report("ended") } else go(n) // the end of the list: nothing to carry on
+                if (n < 0) { prefs(this@CarService).edit().remove("last").apply(); stopAll(); report("ended") } else go(if (n == at) n else reachable(n, 1)) // the end of the list: nothing to carry on
             }
             setOnErrorListener { mp, _, _ -> dropped(t, runCatching { mp.currentPosition.toLong() }.getOrDefault(0).takeIf { it > 0 } ?: from); true }
             // kept on the phone: plays with no signal. Otherwise it streams, and is kept for next time
             val kept = CarFiles.local(this@CarService, t.id)
+            kept?.setLastModified(System.currentTimeMillis()) // played now: the last to make room for others
             try { setDataSource(kept?.path ?: t.url); prepareAsync() } catch (e: Exception) { main.post { error("Couldn't play ${t.title}.") { go(at) } } }
             if (kept == null) CarFiles.download(this@CarService, listOf(t), quiet = true)
         }
@@ -652,6 +655,13 @@ class CarService : MediaBrowserServiceCompat() {
         session.setPlaybackState(state(PlaybackStateCompat.STATE_BUFFERING))
         report("buffering")
         try { startForegroundService(Intent(this, CarService::class.java)) } catch (e: Exception) {} // Android may refuse from the background; it still plays while the car is connected
+    }
+
+    /** With no connection, skipping passes over what is not kept on the phone; [i] itself when nothing is. */
+    private fun reachable(i: Int, dir: Int): Int {
+        val cm = getSystemService(ConnectivityManager::class.java)
+        if (cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) return i
+        return CarQuran.nextKept(queue.size, i, dir, repeat == 2) { CarFiles.local(this, queue[it].id) != null } ?: i
     }
 
     /** What the car shows for a recitation: title, reciter, the app's picture and, once known, the length. */

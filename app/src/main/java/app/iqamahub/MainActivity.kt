@@ -419,6 +419,21 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun carFiles(): String = app.iqamahub.car.CarFiles.usage(this@MainActivity).let { (n, b) -> org.json.JSONObject().put("count", n).put("bytes", b).toString() }
 
+        /** Each surah kept or downloading, for the Quran tab, whose downloads these are (CarFiles.list). */
+        @JavascriptInterface
+        fun carList(): String = app.iqamahub.car.CarFiles.list(this@MainActivity).toString()
+
+        /** Removes these surahs (a JSON list of track ids) from the phone. */
+        @JavascriptInterface
+        fun carRemove(json: String) {
+            if (json.length > 200_000) return
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                val a = try { org.json.JSONArray(json) } catch (e: Exception) { return@runOnUiThread }
+                app.iqamahub.car.CarFiles.remove(this@MainActivity, (0 until a.length()).map { a.optString(it) }.filter { app.iqamahub.car.CarQuran.TRACK.matches(it) })
+            }
+        }
+
         /** Quran › Downloads › Remove all (for the car). */
         @JavascriptInterface
         fun carClear() { runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) app.iqamahub.car.CarFiles.clear(this@MainActivity) } }
@@ -426,7 +441,7 @@ class MainActivity : Activity() {
         /** The app's version, whether this is the test build (app.js appUpdate), and what it can do: carOff = "Nothing in the car". */
         @JavascriptInterface
         fun appInfo(): String = org.json.JSONObject().put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
-            .put("test", packageName.endsWith(".debug")).put("carOff", true).put("wake", true).put("player", true).toString()
+            .put("test", packageName.endsWith(".debug")).put("carOff", true).put("wake", true).put("player", true).put("files", true).toString()
 
         /** Where the car last stopped (track ids, place, position and time), for the Quran tab's Carry on card; "" if never. */
         @JavascriptInterface

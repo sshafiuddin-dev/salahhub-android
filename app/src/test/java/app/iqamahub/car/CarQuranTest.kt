@@ -157,5 +157,15 @@ class CarQuranTest {
         assertEquals(3_000L, CarQuran.retryWait(0))
         assertNull(CarQuran.retryWait(4))
     }
-}
 
+    @Test fun offlineSkipAndRoom() {
+        val kept = setOf(0, 3)
+        assertEquals(3, CarQuran.nextKept(5, 1, 1, false) { it in kept })
+        assertEquals(null, CarQuran.nextKept(5, 4, 1, false) { it in kept })
+        assertEquals(0, CarQuran.nextKept(5, 4, 1, true) { it in kept })
+        assertEquals(0, CarQuran.nextKept(5, 2, -1, false) { it in kept })
+        val files = listOf("1:1" to 10L, "1:2" to 10L, "1:3" to 10L)
+        assertEquals(listOf("1:2", "1:3"), CarFiles.toEvict(files, setOf("1:1"), 15))
+        assertEquals(emptyList<String>(), CarFiles.toEvict(files, emptySet(), 0))
+    }
+}
