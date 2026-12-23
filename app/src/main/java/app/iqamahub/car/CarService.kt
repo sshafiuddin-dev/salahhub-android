@@ -250,7 +250,7 @@ class CarService : MediaBrowserServiceCompat() {
             tts?.setAudioAttributes(media)
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
-                override fun onDone(id: String?) { if (id == "adhan") main.post { playAdhan() } else main.post { val b = backTo; backTo = null; if (b != null) b() else session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED)); Quiet.end(this@CarService, "car") } }
+                override fun onDone(id: String?) { if (id == "adhan") main.post { playAdhan() } else main.post { val b = backTo; backTo = null; if (b != null) b() else session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED)); Quiet.end(this@CarService, "car", resume = !carry) } }
                 @Deprecated("Deprecated in Java") override fun onError(id: String?) = session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED))
             })
             pending?.let { (title, text) -> speak(title, text) }
@@ -710,7 +710,7 @@ class CarService : MediaBrowserServiceCompat() {
         val say = next && duaThen
         duaNum = null; duaThen = false
         if (say) speak("Next prayer", CarText.next(WidgetPlan.next(WidgetPlan.days(Alarms.plan(this)), System.currentTimeMillis()), System.currentTimeMillis(), Weather.line(this)))
-        else { val b = backTo; backTo = null; if (b != null) b() else session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED)); Quiet.end(this, "car") }
+        else { val b = backTo; backTo = null; if (b != null) b() else session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED)); Quiet.end(this, "car", resume = !carry) }
     }
 
     // ---- The adhan in the car ----
@@ -758,7 +758,7 @@ class CarService : MediaBrowserServiceCompat() {
         tts?.stop()
         adhanPlayer?.release(); adhanPlayer = null
         adhanText = null; adhanWaiting = false
-        Quiet.end(this, "car")
+        Quiet.end(this, "car", resume = !resumeAfter && !phoneWaits)
         if (phoneWaits) { phoneWaits = false; Page.media("resume") }
         val p = player
         val t = queue.getOrNull(at)
