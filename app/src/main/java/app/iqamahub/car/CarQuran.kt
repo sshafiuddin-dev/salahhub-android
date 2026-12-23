@@ -90,6 +90,10 @@ object CarQuran {
     fun shuffled(q: List<Track>, at: Int): Pair<List<Track>, Int> =
         if (at !in q.indices) q to at else (listOf(q[at]) + q.filterIndexed { i, _ -> i != at }.shuffled()) to 0
 
+    /** With no connection: the first of the list from [from], stepping by [dir], that [has] a file; null if none. */
+    fun nextKept(size: Int, from: Int, dir: Int, wrap: Boolean, has: (Int) -> Boolean): Int? =
+        (0 until size).map { from + it * dir }.map { if (wrap) Math.floorMod(it, size) else it }.firstOrNull { it in 0 until size && has(it) }
+
     /** How long to wait before trying a dropped recitation again (ms); null after the last try. */
     fun retryWait(attempt: Int): Long? = longArrayOf(3_000, 8_000, 20_000, 40_000).getOrNull(attempt)
 
