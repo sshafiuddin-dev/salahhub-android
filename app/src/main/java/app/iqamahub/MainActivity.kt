@@ -36,7 +36,6 @@ import android.widget.Toast
 import app.iqamahub.alarms.Alarms
 import app.iqamahub.alarms.Silence
 import app.iqamahub.car.CarService
-import app.iqamahub.quran.QuranService
 import app.iqamahub.carry.BtConnect
 
 /**
@@ -536,16 +535,6 @@ class MainActivity : Activity() {
             }
         }
 
-        /** The page's Quran player says what is playing, for the media notification and lock screen (QuranService). */
-        @JavascriptInterface
-        fun media(json: String) {
-            if (json.length > 10_000) return
-            runOnUiThread {
-                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
-                if (json.contains("\"state\":\"playing\"")) askNotifications(forQuran = true) // the Carry on question is a notification
-                QuranService.update(this@MainActivity, json)
-            }
-        }
     }
 
     // Android 13+: alerts and the Carry on question need the notification permission, asked once, the first time either is wanted
@@ -578,11 +567,10 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() { super.onResume(); AutoPlay.screenOpen = true; web.onResume(); handler.post(pollColors) }
-    // A playing recitation is the page's own audio: pausing the WebView would stop it when the app goes to the background
-    override fun onPause() { AutoPlay.screenOpen = false; handler.removeCallbacks(pollColors); if (!QuranService.playing) web.onPause(); super.onPause() }
+    override fun onPause() { AutoPlay.screenOpen = false; handler.removeCallbacks(pollColors); web.onPause(); super.onPause() }
 
     override fun onDestroy() {
-        if (Page.web === web) { Page.web = null; QuranService.stop() } // the page that played it is gone
+        if (Page.web === web) Page.web = null
         root.removeAllViews()
         web.destroy()
         tts?.shutdown()
