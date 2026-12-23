@@ -15,7 +15,6 @@ import android.provider.Settings
 import app.iqamahub.AutoPlay
 import app.iqamahub.car.CarQuran
 import app.iqamahub.car.CarService
-import app.iqamahub.quran.QuranService
 import org.json.JSONObject
 
 /**
@@ -36,7 +35,7 @@ class BtConnect : BroadcastReceiver() {
     }
 
     private fun ask(ctx: Context) {
-        if (CarService.inCar(ctx) || QuranService.playing || CarService.playing) return // the car has its own screen; nothing to ask while it plays
+        if (CarService.inCar(ctx) || CarService.playing) return // the car has its own screen; nothing to ask while it plays
         val last = CarService.lastPlace(ctx) ?: return
         val title = last.optString("title").ifEmpty { "the recitation" }
         val detail = "${last.optString("sub")} · from ${CarQuran.clock(last.optLong("pos"))}".trimStart(' ', '·')
@@ -53,10 +52,7 @@ class BtConnect : BroadcastReceiver() {
         /** The notification's Play: the app's own player carries on, page open or not. */
         fun play(ctx: Context): PendingIntent = PendingIntent.getForegroundService(ctx, 16, CarService.carryOn(ctx), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        /** Play from the popup: the open page's own player when the place is its own, else the app's player. */
-        fun playNow(ctx: Context) {
-            if (CarService.lastPlace(ctx)?.optBoolean("phone") == true && QuranService.loaded && app.iqamahub.Page.media("play")) return
-            try { ctx.startForegroundService(CarService.carryOn(ctx)) } catch (e: Exception) {}
-        }
+        /** Play from the popup: the app's player carries on. */
+        fun playNow(ctx: Context) { try { ctx.startForegroundService(CarService.carryOn(ctx)) } catch (e: Exception) {} }
     }
 }

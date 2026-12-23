@@ -8,7 +8,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
 import app.iqamahub.car.CarService
-import app.iqamahub.quran.QuranService
 
 /**
  * Other apps' sound while an alert or dua plays. Audio focus asks them to stop, but not all do, so what still plays is
@@ -32,7 +31,7 @@ object Quiet {
         play = null
         val am = ctx.getSystemService(AudioManager::class.java)
         // our own recitation is paused and carried on by its own player
-        if (am.isMusicActive && !QuranService.playing && !CarService.playing) { key(am, KeyEvent.KEYCODE_MEDIA_PAUSE); paused = true }
+        if (am.isMusicActive && !CarService.playing) { key(am, KeyEvent.KEYCODE_MEDIA_PAUSE); paused = true }
         if (mute && !ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) && !am.isStreamMute(AudioManager.STREAM_MUSIC)) {
             prefs(ctx).edit().putBoolean("muted", true).apply() // kept, so a killed app unmutes after the next alert
             runCatching { am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0) }
