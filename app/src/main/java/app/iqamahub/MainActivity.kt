@@ -387,6 +387,21 @@ class MainActivity : Activity() {
             runOnUiThread { if (UrlPolicy.isAppOrigin(web.url)) CarService.saveLibrary(this@MainActivity, json) }
         }
 
+        /** The page's Quran controls for the app's own player (CarService.fromPhone): {cmd, ...}. */
+        @JavascriptInterface
+        fun player(json: String) {
+            if (json.length > 500_000) return
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                if (json.contains("\"load\"")) askNotifications(forQuran = true)
+                CarService.fromPhone(this@MainActivity, json)
+            }
+        }
+
+        /** The player's last report (as window.iqamaPlayer gets), for a page that has just opened; "" if it has not played. */
+        @JavascriptInterface
+        fun playerState(): String = CarService.lastReport
+
         /** A download asked for in the phone's Quran player, also kept for the car (CarFiles): [{id, url, title, sub}]. Only mp3quran.net files. */
         @JavascriptInterface
         fun carDownload(json: String) {
@@ -411,7 +426,7 @@ class MainActivity : Activity() {
         /** The app's version, whether this is the test build (app.js appUpdate), and what it can do: carOff = "Nothing in the car". */
         @JavascriptInterface
         fun appInfo(): String = org.json.JSONObject().put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
-            .put("test", packageName.endsWith(".debug")).put("carOff", true).put("wake", true).toString()
+            .put("test", packageName.endsWith(".debug")).put("carOff", true).put("wake", true).put("player", true).toString()
 
         /** Where the car last stopped (track ids, place, position and time), for the Quran tab's Carry on card; "" if never. */
         @JavascriptInterface

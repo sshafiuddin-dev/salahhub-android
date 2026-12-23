@@ -1,5 +1,7 @@
 package app.iqamahub.car
 
+import org.json.JSONObject
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -132,4 +134,28 @@ class CarQuranTest {
         assertEquals(car, CarQuran.newerLast(car, """{"favR":[]}""")) // a phone that never played
         assertEquals("201:112", CarQuran.newerLast(null, phone(1))!!.getJSONArray("ids").getString(1))
     }
+
+    @Test fun phoneQueueTakesOnlyMp3quranRecitations() {
+        fun t(id: String, url: String = "https://server8.mp3quran.net/a/001.mp3") = JSONObject().put("id", id).put("url", url).put("title", "1. Al-Fatihah").put("sub", "x")
+        val o = JSONObject().put("queue", org.json.JSONArray().put(t("bad")).put(t("1:1")).put(t("1:2", "https://evil.example/a.mp3")).put(t("1:3"))).put("at", 3)
+        val (q, at) = CarQuran.phoneQueue(o)!!
+        assertEquals(listOf("1:1", "1:3"), q.map { it.id })
+        assertEquals(1, at)
+        assertNull(CarQuran.phoneQueue(o.put("at", 2)))
+        assertNull(CarQuran.phoneQueue(JSONObject()))
+    }
+
+    @Test fun speedShuffleAndRetry() {
+        val lib = CarQuran.library("{\"shuffle\":true,\"rate\":9}")
+        assertEquals(true, lib.shuffle)
+        assertEquals(2f, lib.rate, 0f)
+        assertEquals(1f, CarQuran.library("{}").rate, 0f)
+        val q = (1..20).map { Track("1:$it", "", "", "") }
+        val (s, at) = CarQuran.shuffled(q, 5)
+        assertEquals("1:6", s[at].id)
+        assertEquals(q.map { it.id }.toSet(), s.map { it.id }.toSet())
+        assertEquals(3_000L, CarQuran.retryWait(0))
+        assertNull(CarQuran.retryWait(4))
+    }
 }
+
