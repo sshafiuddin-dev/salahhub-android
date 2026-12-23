@@ -11,7 +11,7 @@ data class Catalog(val surahs: Map<Int, String>, val reciters: List<Reciter>, va
 /** A playlist: tracks ("moshaf:surah"), or surahs whose reciter is picked when it plays (kind "surahs"). */
 data class Playlist(val id: String, val name: String, val tracks: List<String>, val surahs: List<Int>?, val riwaya: Int?)
 /** What the page hands over (quran.js toApp): favourite reciters and recitations, playlists, the chosen riwayah ("all", an id, or "hafs"). */
-data class Library(val favR: List<Int>, val favT: List<String>, val lists: List<Playlist>, val riwaya: String)
+data class Library(val favR: List<Int>, val favT: List<String>, val lists: List<Playlist>, val riwaya: String, val shuffle: Boolean = false, val rate: Float = 1f)
 
 /** A row in the car: a folder (browsable) or something to play. */
 data class Node(val id: String, val title: String, val sub: String, val playable: Boolean)
@@ -65,12 +65,33 @@ object CarQuran {
         Library(ints(o.optJSONArray("favR")), strs(o.optJSONArray("favT")), (0 until (lists?.length() ?: 0)).map { lists!!.getJSONObject(it) }.map { l ->
             val surahs = if (l.optString("kind") == "surahs") ints(l.optJSONArray("surahs")).filter { it in 1..114 } else null
             Playlist(l.optString("id"), l.optString("name"), strs(l.optJSONArray("tracks")), surahs, (l.opt("riwaya") as? Int))
-        }, o.opt("riwaya")?.toString() ?: "hafs")
+        }, o.opt("riwaya")?.toString() ?: "hafs", o.optBoolean("shuffle"), speed(o.optDouble("rate", 1.0)))
     } catch (e: Exception) {
         Library(emptyList(), emptyList(), emptyList(), "hafs")
     }
 
     val TRACK = Regex("^\\d+:\\d{1,3}$")
+
+    fun speed(r: Double): Float = if (r.isFinite()) r.coerceIn(0.5, 2.0).toFloat() else 1f
+
+    /** The phone player's queue ({queue: [{id, url, title, sub}], at}), mp3quran recitations only; null if nothing usable. */
+    fun phoneQueue(o: JSONObject): Pair<List<Track>, Int>? {
+        val a = o.optJSONArray("queue") ?: return null
+        val all = (0 until minOf(a.length(), 400)).map { i ->
+            a.optJSONObject(i)?.let { t -> Track(t.optString("id"), t.optString("url"), t.optString("title").take(120), t.optString("sub").take(120)) }
+                ?.takeIf { TRACK.matches(it.id) && CarFiles.allowed(it.url) }
+        }
+        val asked = all.getOrNull(o.optInt("at")) ?: return null // never start on a different surah from the one asked for
+        val q = all.filterNotNull()
+        return q to q.indexOf(asked)
+    }
+
+    /** Shuffle, as the phone's player: the picked track first, the others in a new order. */
+    fun shuffled(q: List<Track>, at: Int): Pair<List<Track>, Int> =
+        if (at !in q.indices) q to at else (listOf(q[at]) + q.filterIndexed { i, _ -> i != at }.shuffled()) to 0
+
+    /** How long to wait before trying a dropped recitation again (ms); null after the last try. */
+    fun retryWait(attempt: Int): Long? = longArrayOf(3_000, 8_000, 20_000, 40_000).getOrNull(attempt)
 
     /**
      * Where to carry on from: the car's own last place ([car], from CarService.keep), or the phone's Quran player's

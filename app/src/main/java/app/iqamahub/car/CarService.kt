@@ -13,6 +13,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -79,6 +80,23 @@ class CarService : MediaBrowserServiceCompat() {
         private const val SKIP = "skip-carry"
 
         private var running: CarService? = null
+        private const val PHONE = "app.iqamahub.PHONE_PLAYER"
+        private const val BUTTON = "app.iqamahub.PLAYER_BUTTON"
+        // handed over here, not in the Intent: the service is exported, so another app could write an extra
+        private var fromPage: JSONObject? = null
+
+        /** What the player last told the page (report). */
+        @Volatile var lastReport = ""
+            private set
+
+        /** The phone's Quran tab controlling this player: load, queue, play, pause, seek, rate, repeat, stop. */
+        fun fromPhone(ctx: Context, json: String) {
+            val o = try { JSONObject(json) } catch (e: Exception) { return }
+            if (o.optString("cmd") != "load") { running?.let { s -> s.main.post { s.command(o) } }; return }
+            if (CarQuran.phoneQueue(o) == null) return
+            fromPage = o
+            ctx.startForegroundService(Intent(ctx, CarService::class.java).setAction(PHONE))
+        }
 
         val playing get() = running?.player?.let { runCatching { it.isPlaying }.getOrDefault(false) } == true
 
@@ -90,7 +108,7 @@ class CarService : MediaBrowserServiceCompat() {
         /** The phone's player started: the car's recitation gives way, so there is only ever one. */
         fun phonePlays() {
             val s = running ?: return
-            s.main.post { s.carry = false; s.pausedByFocus = false; if (s.player?.isPlaying == true) s.pause() }
+            s.main.post { s.carry = false; s.pausedByFocus = false; s.cancelRetry(); if (s.player?.isPlaying == true) s.pause() }
         }
         private const val CARRY = "app.iqamahub.CARRY_ON"
         private const val RECENT = "recent" // the last recitation, which the car offers to carry on
@@ -176,6 +194,10 @@ class CarService : MediaBrowserServiceCompat() {
     private var focus: AudioFocusRequest? = null
     private var pausedByFocus = false
     private var repeat = 0 // 0 off, 1 this surah, 2 the list (CarQuran.after)
+    private var fromPhone = false // the queue came from the phone's Quran tab
+    private var phoneRate = 1f
+    private var tries = 0 // at a dropped recitation
+    private var again: Runnable? = null // the next try
     private var retry: (() -> Unit)? = null // what Try again (or Play) does after an error
     // The adhan in the car: what is said and played, the recording's player, and whether the recitation carries on after
     private var adhanText: String? = null
@@ -193,7 +215,7 @@ class CarService : MediaBrowserServiceCompat() {
     private var playIgnored = false
     private var phoneWaits = false // the adhan paused the phone's recitation: it carries on after
     // While a recitation plays, where it is is kept every few seconds: for carrying on, and the rows' part-listened bars
-    private val keeper = object : Runnable { override fun run() { keep(); main.postDelayed(this, 10_000) } }
+    private val keeper = object : Runnable { override fun run() { keep(); report(); main.postDelayed(this, 10_000) } }
     private val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
 
     override fun onCreate() {
@@ -213,8 +235,8 @@ class CarService : MediaBrowserServiceCompat() {
                     if (player?.isPlaying != true && retry == null && !inCar(this@CarService) && AutoPlay.automatic(this@CarService)) return askCarryOn()
                     val r = retry; when { r != null -> r(); player != null -> resume(); last() != null -> resumeLast(); else -> play(NEXT) } }
                 override fun onPlayFromSearch(query: String?, extras: Bundle?) = voice(query) // "Hey Google, play Surah Al-Mulk on IqamaHub"
-                override fun onPause() { carry = false; if (duaPlayer != null) return endDua(); if (adhanText != null) return endAdhan(); tts?.stop(); pause() } // Stop during the adhan: the recitation carries on
-                override fun onStop() { carry = false; if (duaPlayer != null) endDua() else if (adhanText != null) endAdhan() else stopAll() }
+                override fun onPause() { cancelRetry(); carry = false; if (duaPlayer != null) return endDua(); if (adhanText != null) return endAdhan(); tts?.stop(); pause() } // Stop during the adhan: the recitation carries on
+                override fun onStop() { cancelRetry(); carry = false; if (duaPlayer != null) endDua() else if (adhanText != null) endAdhan() else stopAll() }
                 override fun onSkipToNext() = go(at + 1)
                 override fun onSkipToPrevious() { if ((player?.currentPosition ?: 0) > 5_000) player?.seekTo(0) else go(at - 1) }
                 override fun onSeekTo(pos: Long) { player?.seekTo(pos.toInt()); show() }
@@ -262,6 +284,19 @@ class CarService : MediaBrowserServiceCompat() {
             AutoPlay.answered(this)
             if (player == null) adhanNote("Carrying on your recitation") else foreground() // at once, as for the adhan below
             main.post { if (player != null && last()?.optBoolean("phone") != true) resume() else resumeLast() }
+            return START_NOT_STICKY
+        }
+        if (intent?.action == PHONE) {
+            if (player == null) adhanNote("Quran") else foreground() // at once, as for the adhan below
+            fromPage?.let { o -> fromPage = null; main.post { command(o) } }
+            return START_NOT_STICKY
+        }
+        if (intent?.action == BUTTON) {
+            when (intent.getStringExtra("button")) {
+                "prev" -> session.controller.transportControls.skipToPrevious()
+                "next" -> session.controller.transportControls.skipToNext()
+                "toggle" -> if (playing) session.controller.transportControls.pause() else session.controller.transportControls.play()
+            }
             return START_NOT_STICKY
         }
         if (intent?.action == RETRY) { main.post { retry?.invoke() }; return START_NOT_STICKY } // the error's Try again
@@ -452,7 +487,7 @@ class CarService : MediaBrowserServiceCompat() {
                     is CarQuran.Voice.Surah -> {
                         if (c == null) return@post error("No connection. The Quran list couldn't load. Check the phone's connection.") { voice(query) }
                         val (q, i) = CarQuran.surahQueue(c, library(), v.n, v.reciter)
-                        if (q.isEmpty()) speak("Quran", "No recitation of that surah was found.") else { queue = q; go(i) }
+                        if (q.isEmpty()) speak("Quran", "No recitation of that surah was found.") else begin(q, i)
                     }
                     CarQuran.Voice.Continue -> if (last() != null) resumeLast() else play(NEXT)
                     CarQuran.Voice.Prayer -> play(NEXT)
@@ -477,17 +512,92 @@ class CarService : MediaBrowserServiceCompat() {
             id.startsWith("q:") -> thread { // a search's surah: by a favourite reciter, as asking by voice
                 val c = catalog() ?: run { main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }; return@thread }
                 val (q, i) = CarQuran.surahQueue(c, library(), id.removePrefix("q:").toIntOrNull() ?: return@thread, null)
-                main.post { if (q.isNotEmpty()) { queue = q; go(i) } }
+                main.post { if (q.isNotEmpty()) begin(q, i) }
             }
             id.startsWith(ROW) -> { stopPlayer(); today()?.rows?.getOrNull(id.removePrefix(ROW).toIntOrNull() ?: -1)?.let { speak(it.name, CarText.row(it)) } }
             else -> thread {
                 val c = catalog()
                 if (c == null) { main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }; return@thread }
                 val (q, i) = CarQuran.queue(c, library(), id)
-                main.post { if (q.isNotEmpty()) { queue = q; go(i) } }
+                main.post { if (q.isNotEmpty()) begin(q, i) }
             }
         }
     }
+
+    /** Something picked in the car: its queue, shuffled if the phone's player is set to shuffle. */
+    private fun begin(q: List<Track>, i: Int) {
+        fromPhone = false
+        val (list, from) = if (library().shuffle) CarQuran.shuffled(q, i) else q to i
+        queue = list
+        tries = 0
+        go(from)
+    }
+
+    // ---- The phone's Quran tab, controlling this player ----
+    private fun command(o: JSONObject) {
+        when (o.optString("cmd")) {
+            "load" -> CarQuran.phoneQueue(o)?.let { (q, i) ->
+                carry = false; backTo = null; endDua(); if (adhanText != null) endAdhan()
+                fromPhone = true; queue = q; tries = 0
+                phoneRate = CarQuran.speed(o.optDouble("rate", 1.0))
+                repeat = o.optInt("repeat").coerceIn(0, 2)
+                go(i, o.optLong("pos").coerceAtLeast(0))
+                if (catalog == null) thread { if (catalog() != null) main.post { show() } } // for Other reciter and the reciter's heart
+            }
+            "queue" -> CarQuran.phoneQueue(o)?.let { (q, _) -> // the list changed: what is playing carries on
+                val i = q.indexOfFirst { it.id == queue.getOrNull(at)?.id }
+                if (i >= 0) { queue = q; at = i; listQueue(); show() }
+            }
+            "play" -> resume()
+            "pause" -> { cancelRetry(); carry = false; pause(); report() }
+            "stop" -> { stopAll(); prefs(this).edit().remove("last").apply() } // closed on the phone: nothing to carry on
+            "seek" -> { player?.seekTo(o.optLong("pos").coerceAtLeast(0).toInt()); show() }
+            "rate" -> { phoneRate = CarQuran.speed(o.optDouble("rate", 1.0)); player?.let { applyRate(it) }; show() }
+            "repeat" -> { repeat = o.optInt("repeat").coerceIn(0, 2); show() }
+        }
+    }
+
+    private fun speed() = if (fromPhone) phoneRate else library().rate
+
+    // setting a speed on a paused MediaPlayer would start it
+    private fun applyRate(p: MediaPlayer) { runCatching { if (p.isPlaying) p.playbackParams = p.playbackParams.setSpeed(speed()) } }
+
+    private fun report(state: String? = null) {
+        val p = player
+        val s = state ?: if (p == null) "none" else if (runCatching { p.isPlaying }.getOrDefault(false)) "playing" else "paused"
+        val ready = p != null && s != "buffering"
+        lastReport = JSONObject().put("state", s).put("id", queue.getOrNull(at)?.id ?: "").put("at", at).put("ids", JSONArray(queue.map { it.id }))
+            .put("pos", if (ready) runCatching { p!!.currentPosition }.getOrDefault(0) else 0)
+            .put("dur", if (ready) runCatching { p!!.duration }.getOrDefault(0) else 0)
+            .put("rate", speed().toDouble()).put("repeat", repeat).put("when", System.currentTimeMillis()).toString()
+        Page.player(lastReport)
+    }
+
+    private fun cancelRetry() { again?.let { main.removeCallbacks(it) }; again = null }
+
+    /** The recitation would not load or broke off: try again from the same place a few times, then say so. */
+    private fun dropped(t: Track, from: Long) {
+        keep()
+        val wait = CarQuran.retryWait(tries++) ?: run {
+            error("Couldn't play ${t.title}. Check the phone's connection.") { tries = 0; go(at, from) }
+            return report("error")
+        }
+        stopPlayer()
+        val r = object : Runnable {
+            override fun run() {
+                if (adhanText != null || duaPlayer != null) { main.postDelayed(this, 5_000); return } // not over an alert or a dua
+                again = null
+                go(at, from)
+            }
+        }
+        again = r
+        main.postDelayed(r, wait)
+        session.setPlaybackState(state(PlaybackStateCompat.STATE_BUFFERING, from))
+        report("buffering")
+    }
+
+    private fun listQueue() = session.setQueue(queue.mapIndexed { n, q -> MediaSessionCompat.QueueItem(MediaDescriptionCompat.Builder().setMediaId(q.id).setTitle(q.title).setSubtitle(q.sub)
+        .apply { CarQuran.surahOf(q.id)?.let { setIconUri(artUri(it)) } }.build(), n.toLong()) })
 
     // ---- Reading aloud ----
     private fun speak(title: String, text: String) {
@@ -507,6 +617,7 @@ class CarService : MediaBrowserServiceCompat() {
         carry = false; offering = false
         if (QuranService.playing) Page.media("pause")
         keep() // where the one playing got to, before it is let go
+        cancelRetry()
         retry = null
         at = i
         val t = queue[i]
@@ -517,24 +628,25 @@ class CarService : MediaBrowserServiceCompat() {
             setWakeMode(this@CarService, PowerManager.PARTIAL_WAKE_LOCK)
             setOnPreparedListener {
                 if (from > 0) it.seekTo(from.toInt())
-                it.start(); meta(t, it.duration.toLong()); show() // with its length, the car shows it and moves the bar
+                tries = 0
+                it.start(); applyRate(it); meta(t, it.duration.toLong()); show() // with its length, the car shows it and moves the bar
                 main.removeCallbacks(keeper); main.post(keeper)
             }
             setOnCompletionListener {
                 keep()
                 val n = CarQuran.after(repeat, at, queue.size)
-                if (n < 0) { prefs(this@CarService).edit().remove("last").apply(); stopAll() } else go(n) // the end of the list: nothing to carry on
+                if (n < 0) { prefs(this@CarService).edit().remove("last").apply(); stopAll(); report("ended") } else go(n) // the end of the list: nothing to carry on
             }
-            setOnErrorListener { _, _, _ -> error("Couldn't play ${t.title}. Check the phone's connection.") { go(at) }; true }
+            setOnErrorListener { mp, _, _ -> dropped(t, runCatching { mp.currentPosition.toLong() }.getOrDefault(0).takeIf { it > 0 } ?: from); true }
             // kept on the phone: plays with no signal. Otherwise it streams, and is kept for next time
             val kept = CarFiles.local(this@CarService, t.id)
             try { setDataSource(kept?.path ?: t.url); prepareAsync() } catch (e: Exception) { main.post { error("Couldn't play ${t.title}.") { go(at) } } }
             if (kept == null) CarFiles.download(this@CarService, listOf(t), quiet = true)
         }
-        session.setQueue(queue.mapIndexed { n, q -> MediaSessionCompat.QueueItem(MediaDescriptionCompat.Builder().setMediaId(q.id).setTitle(q.title).setSubtitle(q.sub)
-            .apply { CarQuran.surahOf(q.id)?.let { setIconUri(artUri(it)) } }.build(), n.toLong()) })
+        listQueue()
         meta(t, null)
         session.setPlaybackState(state(PlaybackStateCompat.STATE_BUFFERING))
+        report("buffering")
         try { startForegroundService(Intent(this, CarService::class.java)) } catch (e: Exception) {} // Android may refuse from the background; it still plays while the car is connected
     }
 
@@ -652,16 +764,18 @@ class CarService : MediaBrowserServiceCompat() {
      * Upgrade if Android Auto ever offers a connect event to media apps.
      */
     private fun onConnect() {
-        if (player?.isPlaying == true || adhanText != null || duaPlayer != null || carry) return
-        val phone = QuranService.playing && inCar(this)
+        val own = fromPhone && player?.isPlaying == true // started from the phone's Quran tab
+        if (player?.isPlaying == true && !own || adhanText != null || duaPlayer != null || carry) return
+        val phone = (QuranService.playing || own) && inCar(this)
         val p = prefs(this)
         val now = System.currentTimeMillis()
         val fresh = now - p.getLong("rideAt", 0) >= RIDE_GAP
         if (!phone && player != null && last()?.optBoolean("phone") == true) { stopPlayer(); showLast() } // the phone went on since: not the car's older place
+        if (own && !(phone && fresh)) return
         if (!phone && !fresh) return
         if (fresh) { p.edit().putLong("rideAt", now).apply(); connectedAt = SystemClock.elapsedRealtime(); playIgnored = false }
         carry = phone
-        if (phone) { Page.media("pause"); stopPlayer() } // the page saves its exact place as it pauses
+        if (phone) { if (own) { fromPhone = false; keep() } else Page.media("pause"); stopPlayer() } // the page saves its exact place as it pauses
         if (fresh && AlarmPlan.carRide(Alarms.plan(this))) dua(RideDua.RIDING, true)
         else if (carry) main.postDelayed({ if (carry) resumeLast() }, 1_000) // once the page's place has arrived
         else if (player == null) showLast()
@@ -775,6 +889,7 @@ class CarService : MediaBrowserServiceCompat() {
         if (player == null || !takeFocus()) return
         pausedByFocus = false
         player?.start()
+        player?.let { applyRate(it) }
         show()
     }
 
@@ -802,6 +917,7 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     private fun stopAll() {
+        cancelRetry()
         tts?.stop()
         keep()
         stopPlayer()
@@ -811,6 +927,7 @@ class CarService : MediaBrowserServiceCompat() {
         session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED))
         stopForeground(STOP_FOREGROUND_REMOVE)
         foregroundShown = false
+        report("none")
         stopSelf() // only stops the started part: the car stays connected to the service
     }
 
@@ -820,6 +937,7 @@ class CarService : MediaBrowserServiceCompat() {
         val playing = try { p.isPlaying } catch (e: Exception) { false }
         session.setPlaybackState(state(if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED, (try { p.currentPosition } catch (e: Exception) { 0 }).toLong()))
         if (foregroundShown) foreground()
+        report()
     }
 
     private var foregroundShown = false
@@ -835,17 +953,23 @@ class CarService : MediaBrowserServiceCompat() {
             .setContentText(t.sub)
             .setContentIntent(open)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken.token as android.media.session.MediaSession.Token))
+            .addAction(button(android.R.drawable.ic_media_previous, R.string.previous, "prev", 21))
+            .addAction(if (playing) button(android.R.drawable.ic_media_pause, R.string.pause, "toggle", 22) else button(android.R.drawable.ic_media_play, R.string.play, "toggle", 22))
+            .addAction(button(android.R.drawable.ic_media_next, R.string.next, "next", 23))
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken.token as android.media.session.MediaSession.Token).setShowActionsInCompactView(0, 1, 2))
             .build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(NOTE, n)
         foregroundShown = true
     }
 
+    private fun button(icon: Int, label: Int, name: String, code: Int) = Notification.Action.Builder(Icon.createWithResource(this, icon), getString(label),
+        PendingIntent.getService(this, code, Intent(this, CarService::class.java).setAction(BUTTON).putExtra("button", name), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build()
+
     private fun state(s: Int, position: Long = PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN) = PlaybackStateCompat.Builder()
         .setActions(PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or PlaybackStateCompat.ACTION_PAUSE or PlaybackStateCompat.ACTION_STOP or
             PlaybackStateCompat.ACTION_SKIP_TO_NEXT or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or PlaybackStateCompat.ACTION_SEEK_TO or PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH or
             PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM)
-        .setState(s, position, if (s == PlaybackStateCompat.STATE_PLAYING) 1f else 0f)
+        .setState(s, position, if (s == PlaybackStateCompat.STATE_PLAYING) (if (player != null && adhanText == null && duaPlayer == null) speed() else 1f) else 0f)
         .apply { if (offering) {
             addCustomAction(PlaybackStateCompat.CustomAction.Builder(SKIP, "Skip", R.drawable.ic_car_skip).build())
             val fav = lastId() in library().favT
