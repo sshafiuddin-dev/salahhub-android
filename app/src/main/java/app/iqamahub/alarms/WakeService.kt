@@ -18,6 +18,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.text.format.DateFormat
+import app.iqamahub.Quiet
 import app.iqamahub.Page
 import app.iqamahub.R
 import org.json.JSONObject
@@ -92,6 +93,7 @@ class WakeService : Service() {
             .apply { acquire(WakePlan.RING_MS + 60_000) }
         handler.postDelayed({ snooze(alarm, true) }, WakePlan.RING_MS)
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+        Quiet.start(this, "wake", mute = true)
         focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build()
             .also { getSystemService(AudioManager::class.java).requestAudioFocus(it) }
         val sound = alarm.optString("sound").takeIf { it in AlarmPlan.SOUNDS && it != "bismillah" } ?: "beep"
@@ -148,6 +150,7 @@ class WakeService : Service() {
         if (ringing != null) Page.media("resume")
         ringing = null
         release()
+        Quiet.end(this, "wake")
         onQuiet?.invoke()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -156,6 +159,7 @@ class WakeService : Service() {
     override fun onDestroy() {
         ringing = null
         release()
+        Quiet.end(this, "wake")
         super.onDestroy()
     }
 }

@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import app.iqamahub.Quiet
 import app.iqamahub.MainActivity
 import app.iqamahub.AutoPlay
 import app.iqamahub.Page
@@ -77,12 +78,13 @@ class QuranService : Service() {
         session = MediaSession(this, "quran").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() {
+                    if (Quiet.justSent()) return
                     // a speaker or stereo connecting sends Play by itself: ask first (AutoPlay); the page keeps its place either way
                     if (!isPlaying && AutoPlay.automatic(this@QuranService)) return AutoPlay.ask(this@QuranService, lastTitle, lastArtist, playIntent())
                     send("play")
                 }
                 override fun onPlayFromSearch(query: String?, extras: Bundle?) = send("play") // a voice "play ...": carry on the recitation
-                override fun onPause() = send("pause")
+                override fun onPause() { if (!Quiet.justSent()) send("pause") }
                 override fun onSkipToNext() = send("next")
                 override fun onSkipToPrevious() = send("prev")
                 override fun onSeekTo(pos: Long) = send("seek", pos / 1000.0)
