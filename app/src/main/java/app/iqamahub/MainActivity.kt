@@ -402,16 +402,17 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun playerState(): String = CarService.lastReport
 
-        /** A download asked for in the phone's Quran player, also kept for the car (CarFiles): [{id, url, title, sub}]. Only mp3quran.net files. */
+        /** A download asked for in the phone's Quran player, also kept for the car (CarFiles): [{id, url, title, sub, played?}]. Only mp3quran.net files. */
         @JavascriptInterface
         fun carDownload(json: String) {
             if (json.length > 200_000) return
             runOnUiThread {
                 if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
                 val a = try { org.json.JSONArray(json) } catch (e: Exception) { return@runOnUiThread }
-                val ts = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { app.iqamahub.car.CarQuran.TRACK.matches(it.optString("id")) }
-                    .map { app.iqamahub.car.Track(it.optString("id"), it.optString("url"), it.optString("title").take(120), it.optString("sub").take(120)) }
-                app.iqamahub.car.CarFiles.download(this@MainActivity, ts)
+                val (ahead, asked) = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { app.iqamahub.car.CarQuran.TRACK.matches(it.optString("id")) }
+                    .partition { it.optBoolean("played") } // the player fetching ahead, not a download that was asked for
+                for ((list, quiet) in listOf(ahead to true, asked to false)) app.iqamahub.car.CarFiles.download(this@MainActivity,
+                    list.map { app.iqamahub.car.Track(it.optString("id"), it.optString("url"), it.optString("title").take(120), it.optString("sub").take(120)) }, quiet)
             }
         }
 
