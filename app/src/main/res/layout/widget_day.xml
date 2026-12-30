@@ -29,7 +29,7 @@
             android:gravity="end" android:textColor="@color/muted" android:textSize="13sp" />
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="4dp" android:background="@drawable/widget_double_rule" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="4dp" android:background="@drawable/widget_double_rule" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -70,7 +70,7 @@
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
     </LinearLayout>
 
     <LinearLayout
@@ -97,7 +97,7 @@
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
     </LinearLayout>
 
     <LinearLayout
@@ -124,7 +124,7 @@
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
     </LinearLayout>
 
     <LinearLayout
@@ -151,7 +151,7 @@
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
     </LinearLayout>
 
     <LinearLayout
@@ -178,7 +178,7 @@
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
     </LinearLayout>
 
     <LinearLayout
@@ -205,6 +205,6 @@
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/rule" />
     </LinearLayout>
 </LinearLayout>

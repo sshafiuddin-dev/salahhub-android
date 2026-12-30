@@ -33,7 +33,7 @@
             android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="4dp" android:background="@android:color/transparent" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="4dp" android:background="@android:color/transparent" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -80,7 +80,7 @@
             android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
     </LinearLayout>
 
     <LinearLayout
@@ -110,7 +110,7 @@
             android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
     </LinearLayout>
 
     <LinearLayout
@@ -140,7 +140,7 @@
             android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
     </LinearLayout>
 
     <LinearLayout
@@ -170,7 +170,7 @@
             android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
     </LinearLayout>
 
     <LinearLayout
@@ -200,7 +200,7 @@
             android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
     </LinearLayout>
 
     <LinearLayout
@@ -230,6 +230,6 @@
             android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@android:color/transparent" />
     </LinearLayout>
 </LinearLayout>
