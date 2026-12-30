@@ -12,7 +12,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:tag="head">
 
         <ImageView android:layout_width="15dp" android:layout_height="15dp" android:layout_marginEnd="6dp"
             android:importantForAccessibility="no" android:src="@drawable/ic_ring_dark" />

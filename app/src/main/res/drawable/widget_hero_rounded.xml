@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The countdown card inside a Rounded widget: the web app's solid green hero -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/r_green" />
+    <corners android:radius="20dp" />
+</shape>

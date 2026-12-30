@@ -6,13 +6,17 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const dir = new URL('../app/src/main/res/layout/', import.meta.url);
 const CARDS = {
-  rounded: { ink: 'r_ink', muted: 'r_muted', accent: 'r_ink' },
+  rounded: { ink: 'ink', muted: 'muted', accent: 'r_green' }, // the header sits on a green card of its own, see heroed()
   liquid: { ink: 'lg_ink', muted: 'lg_muted', accent: 'lg_accent', shadow: 'lg_shadow' },
   liquid_dark: { ink: 'lgd_ink', muted: 'lgd_muted', accent: 'lgd_accent' },
 };
 // the countdown ring mark per look (drawable/ic_ring*.xml), and the Classic-only rules, which every other look draws transparent
 const RINGS = { white: 'ic_ring_light', dark: 'ic_ring_dark', rounded: 'ic_ring_light', liquid: 'ic_ring_dark', liquid_dark: 'ic_ring_light' };
 const noRules = (x) => x.replaceAll('@drawable/widget_double_rule', '@android:color/transparent').replaceAll('@color/rule', '@android:color/transparent');
+// Rounded: the countdown header (tagged "head" in the paper layouts) becomes a green card on the paper card, with light text
+const heroed = (x) => x.replace(/(<LinearLayout\b[^>]*?)\s*android:tag="head"([^>]*>)([\s\S]*?<\/LinearLayout>)/, (_, a, b, body) =>
+  `${a.replace(/\s*android:padding(Start|End)="[^"]*"/g, '')}\n        android:background="@drawable/widget_hero_rounded" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="${a.includes('layout_height="match_parent"') ? '2dp' : '6dp'}" android:paddingBottom="${a.includes('layout_height="match_parent"') ? '2dp' : '6dp'}"${b.replace(/\s*android:padding(Start|End)="[^"]*"/g, '')}${body.replaceAll('@color/accent', '@color/r_ink').replaceAll('@color/ink', '@color/r_ink').replaceAll('@color/muted', '@color/r_muted')}`)
+  .replace(/android:padding="1[02]dp"/, 'android:padding="8dp"');
 const LOOKS = {
   white: { ink: 'w_white_ink', muted: 'w_white_muted', accent: 'w_white_accent', shadow: 'w_white_shadow' },
   dark: { ink: 'w_dark_ink', muted: 'w_dark_muted', accent: 'w_dark_accent', shadow: 'w_dark_shadow' },
@@ -36,7 +40,7 @@ for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_card', '
   // Rounded and Liquid Glass keep the paper layout on a card of their own: Rounded is the web app's solid green card with cream text,
   // Liquid Glass a see-through fill with a rim, in a light and a dark version
   for (const [look, c] of Object.entries(CARDS)) {
-    let r = paper
+    let r = (look === 'rounded' ? heroed(paper) : paper)
       .replace('@drawable/widget_bg"', `@drawable/widget_bg_${look}"`)
       .replace('@drawable/widget_card_bg"', `@drawable/widget_card_bg_${look}"`)
       .replaceAll('@color/ink', `@color/${c.ink}`).replaceAll('@color/muted', `@color/${c.muted}`).replaceAll('@color/accent', `@color/${c.accent}`)
@@ -56,7 +60,7 @@ for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_card', '
 const res = new URL('../app/src/main/res/', import.meta.url);
 const BACKGROUNDS = {
   paper: { radius: 20, color: 'F3EDE1' },
-  rounded: { radius: 28, color: '1B6B52' },
+  rounded: { radius: 28, color: 'F3EDE1' },
   liquid: { radius: 28, from: 'FFFFFF', to: 'FFFFFF', rim: '#B3FFFFFF' },
   liquid_dark: { radius: 28, from: '2A3F66', to: '141F38', rim: '#6678DCEB' },
 };

@@ -7,29 +7,37 @@
     android:background="@drawable/widget_bg_rounded"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="8dp">
 
-    <TextView
-        android:id="@+id/what"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:gravity="center"
-        android:textColor="@color/r_ink"
-        android:textSize="14sp" />
+        android:orientation="vertical"
+        android:background="@drawable/widget_hero_rounded" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="2dp" android:paddingBottom="2dp">
 
-    <Chronometer
-        android:id="@+id/count"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="@font/newsreader_digits"
-        android:textColor="@color/r_ink"
-        android:textSize="28sp"
-        android:textStyle="bold" />
+        <TextView
+            android:id="@+id/what"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/r_ink"
+            android:textSize="14sp" />
 
-    <TextView
-        android:id="@+id/at"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textColor="@color/r_muted"
-        android:textSize="13sp" />
+        <Chronometer
+            android:id="@+id/count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/newsreader_digits"
+            android:textColor="@color/r_ink"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/at"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/r_muted"
+            android:textSize="13sp" />
+    </LinearLayout>
 </LinearLayout>
