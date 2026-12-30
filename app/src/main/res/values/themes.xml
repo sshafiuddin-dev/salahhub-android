@@ -3,7 +3,8 @@
     <color name="paper">#F3EDE1</color>
     <color name="ink">#1C1914</color>
     <color name="accent">#A8321F</color>
-    <color name="muted">#6B6257</color>
+    <color name="muted">#5F5647</color>
+    <color name="rule">#CFC4AE</color>
     <!-- Transparent widgets (tools/make-widget-layouts.mjs): white text over dark wallpapers, dark text over light ones -->
     <color name="w_white_ink">#FFFFFFFF</color>
     <color name="w_white_muted">#E6FFFFFF</color>
