@@ -7,40 +7,37 @@
     android:background="@drawable/widget_bg_liquid"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
         android:orientation="vertical"
-        android:tag="head">
+        android:background="@drawable/widget_hero_liquid" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="2dp" android:paddingBottom="2dp">
 
         <TextView
             android:id="@+id/what"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:textColor="@color/lg_accent"
-            android:textSize="14sp"
-            android:shadowColor="@color/lg_shadow" android:shadowDy="0" android:shadowRadius="3" />
+            android:textColor="@color/r_ink"
+            android:textSize="14sp" />
 
         <Chronometer
             android:id="@+id/count"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="@font/newsreader_digits"
-            android:textColor="@color/lg_ink"
+            android:textColor="@color/r_ink"
             android:textSize="28sp"
-            android:textStyle="bold"
-            android:shadowColor="@color/lg_shadow" android:shadowDy="0" android:shadowRadius="3" />
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/at"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/lg_muted"
-            android:textSize="13sp"
-            android:shadowColor="@color/lg_shadow" android:shadowDy="0" android:shadowRadius="3" />
+            android:textColor="@color/r_muted"
+            android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

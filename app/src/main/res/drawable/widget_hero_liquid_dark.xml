@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The countdown card inside a Liquid Glass (dark) widget: the web dark hero colour as glass (teal) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#8014AAAF" android:endColor="#6B0A5A6E" />
+    <stroke android:width="1dp" android:color="#6678DCEB" />
+    <corners android:radius="20dp" />
+</shape>

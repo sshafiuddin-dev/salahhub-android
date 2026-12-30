@@ -6,7 +6,7 @@
     android:layout_height="wrap_content"
     android:background="@drawable/widget_card_bg_liquid"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="8dp">
 
     <TextView android:id="@+id/kind" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:textColor="@color/lg_accent" android:textSize="12sp"

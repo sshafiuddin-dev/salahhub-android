@@ -11,11 +11,12 @@ const CARDS = {
   liquid_dark: { ink: 'lgd_ink', muted: 'lgd_muted', accent: 'lgd_accent' },
 };
 // the countdown ring mark per look (drawable/ic_ring*.xml), and the Classic-only rules, which every other look draws transparent
-const RINGS = { white: 'ic_ring_light', dark: 'ic_ring_dark', rounded: 'ic_ring_light', liquid: 'ic_ring_dark', liquid_dark: 'ic_ring_light' };
+const HERO = new Set(['rounded', 'liquid', 'liquid_dark']);
+const RINGS = { white: 'ic_ring_light', dark: 'ic_ring_dark', rounded: 'ic_ring_light', liquid: 'ic_ring_light', liquid_dark: 'ic_ring_light' };
 const noRules = (x) => x.replaceAll('@drawable/widget_double_rule', '@android:color/transparent').replaceAll('@color/rule', '@android:color/transparent');
-// Rounded: the countdown header (tagged "head" in the paper layouts) becomes a green card on the paper card, with light text
-const heroed = (x) => x.replace(/(<LinearLayout\b[^>]*?)\s*android:tag="head"([^>]*>)([\s\S]*?<\/LinearLayout>)/, (_, a, b, body) =>
-  `${a.replace(/\s*android:padding(Start|End)="[^"]*"/g, '')}\n        android:background="@drawable/widget_hero_rounded" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="${a.includes('layout_height="match_parent"') ? '2dp' : '6dp'}" android:paddingBottom="${a.includes('layout_height="match_parent"') ? '2dp' : '6dp'}"${b.replace(/\s*android:padding(Start|End)="[^"]*"/g, '')}${body.replaceAll('@color/accent', '@color/r_ink').replaceAll('@color/ink', '@color/r_ink').replaceAll('@color/muted', '@color/r_muted')}`)
+// Rounded and Liquid Glass: the countdown header (tagged "head" in the paper layouts) becomes a green (glass: teal) card on the look's card, with light text
+const heroed = (x, look) => x.replace(/(<LinearLayout\b[^>]*?)\s*android:tag="head"([^>]*>)([\s\S]*?<\/LinearLayout>)/, (_, a, b, body) =>
+  `${a.replace(/\s*android:padding(Start|End)="[^"]*"/g, '')}\n        android:background="@drawable/widget_hero_${look}" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="${a.includes('layout_height="match_parent"') ? '2dp' : '6dp'}" android:paddingBottom="${a.includes('layout_height="match_parent"') ? '2dp' : '6dp'}"${b.replace(/\s*android:padding(Start|End)="[^"]*"/g, '')}${body.replaceAll('@color/accent', '@color/r_ink').replaceAll('@color/ink', '@color/r_ink').replaceAll('@color/muted', '@color/r_muted')}`)
   .replace(/android:padding="1[02]dp"/, 'android:padding="8dp"');
 const LOOKS = {
   white: { ink: 'w_white_ink', muted: 'w_white_muted', accent: 'w_white_accent', shadow: 'w_white_shadow' },
@@ -40,7 +41,7 @@ for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_card', '
   // Rounded and Liquid Glass keep the paper layout on a card of their own: Rounded is the web app's solid green card with cream text,
   // Liquid Glass a see-through fill with a rim, in a light and a dark version
   for (const [look, c] of Object.entries(CARDS)) {
-    let r = (look === 'rounded' ? heroed(paper) : paper)
+    let r = (look === 'paper' || !HERO.has(look) ? paper : heroed(paper, look))
       .replace('@drawable/widget_bg"', `@drawable/widget_bg_${look}"`)
       .replace('@drawable/widget_card_bg"', `@drawable/widget_card_bg_${look}"`)
       .replaceAll('@color/ink', `@color/${c.ink}`).replaceAll('@color/muted', `@color/${c.muted}`).replaceAll('@color/accent', `@color/${c.accent}`)
@@ -49,6 +50,7 @@ for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_card', '
     r = noRules(r);
     if (c.shadow) r = r.replace(/(<(?:TextView|Chronometer)\b[^>]*?)(\s*\/>)/gs, (_, el, end) =>
       `${el}\n            android:shadowColor="@color/${c.shadow}" android:shadowDy="0" android:shadowRadius="3"${end}`);
+    if (HERO.has(look)) r = r.replace(/<LinearLayout\b[^>]*widget_hero_[\s\S]*?<\/LinearLayout>/, (b) => b.replace(/\s*android:shadowColor="[^"]*" android:shadowDy="\d" android:shadowRadius="\d"/g, ''));
     if (r === paper) throw new Error(`${name}: nothing changed`);
     writeFileSync(new URL(`${name}_${look}.xml`, dir), r);
     console.log('wrote', `${name}_${look}.xml`);
