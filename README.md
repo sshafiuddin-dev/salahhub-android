@@ -49,7 +49,7 @@ JDK 17, Android SDK 36, Gradle 8.13: `gradle testDebugUnitTest assembleDebug`. (
 
 ## Wake-up alarm
 
-The page sends Tahajjud wake-up times as events with `kind: "wake"` (`alarms/WakePlan.kt` lists the fields), plus a top-level `wake` object with the theme's colours. It rings over and over (`WakeService`) with a full screen that shows over the lock screen (`WakeActivity`), until Stop or Snooze; after 10 minutes with no answer it snoozes itself, and gives up at Fajr. `appInfo().wake` tells the page this build can ring it. The fonts in `assets/fonts/` are the web app's own (SIL Open Font License, texts beside them). `res/font/newsreader_digits.ttf` is Newsreader Bold cut down to the digits and colon for the widgets' countdown (SIL Open Font License, `licenses/Newsreader-OFL.txt`).
+The page sends Tahajjud wake-up times as events with `kind: "wake"` (`alarms/WakePlan.kt` lists the fields), plus a top-level `wake` object with the theme's colours. It rings over and over (`WakeService`) with a full screen that shows over the lock screen (`WakeActivity`), until Stop or Snooze; after 10 minutes with no answer it snoozes itself, and gives up at Fajr. `appInfo().wake` tells the page this build can ring it. The fonts in `assets/fonts/` are the web app's own (SIL Open Font License, texts beside them).
 
 ## Sounds
 
