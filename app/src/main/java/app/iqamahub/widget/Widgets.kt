@@ -127,7 +127,7 @@ object Widgets {
                 val r = rows.getOrNull(i)
                 v.setViewVisibility(ROWS[i], if (r == null) View.GONE else View.VISIBLE)
                 if (r == null) continue
-                v.setTextViewText(NAMES[i], r.name)
+                v.setTextViewText(NAMES[i], if (r.ar.isEmpty()) r.name else "${r.name}  ${r.ar}")
                 v.setTextViewText(ADHANS[i], r.a)
                 v.setTextViewText(IQAMAS[i], r.i)
                 val on = i == next?.index

@@ -6,7 +6,8 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 /** A prayer as the page shows it: moments in ms since 1970, and the times as the page writes them ("5:47 AM"). */
-data class Row(val name: String, val adhan: Long, val iqama: Long?, val a: String, val i: String)
+/** ar: the Arabic name the page sends since web PR 278, empty from an older page */
+data class Row(val name: String, val adhan: Long, val iqama: Long?, val a: String, val i: String, val ar: String = "")
 data class Day(val label: String, val rows: List<Row>, val cards: List<Card> = emptyList(), val rm: RmLine? = null, val rmEve: RmLine? = null)
 
 /** The page's Ramadan lines for a day (app.js rmFor): the big line, and under it a dua or reminder with its source. */
@@ -37,7 +38,7 @@ object WidgetPlan {
                 val line = { o: JSONObject? -> o?.let { RmLine(it.optString("text"), it.optString("ar"), it.optString("tr"), it.optString("en"), it.optString("src")) } }
                 Day(d.optString("label"), (0 until rows.length()).map { j ->
                     val r = rows.getJSONObject(j)
-                    Row(r.optString("name"), r.getLong("adhan"), if (r.isNull("iqama")) null else r.getLong("iqama"), r.optString("a"), r.optString("i"))
+                    Row(r.optString("name"), r.getLong("adhan"), if (r.isNull("iqama")) null else r.getLong("iqama"), r.optString("a"), r.optString("i"), r.optString("ar"))
                 }, (0 until (cards?.length() ?: 0)).map { j ->
                     val c = cards!!.getJSONObject(j)
                     Card(c.optString("kind"), c.optString("ar"), c.optString("en"), c.optString("src"))
