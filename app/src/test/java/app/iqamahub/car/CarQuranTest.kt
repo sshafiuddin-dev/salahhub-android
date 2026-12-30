@@ -93,11 +93,23 @@ class CarQuranTest {
     }
 
     @Test fun nextReciterForTheSameSurah() {
-        // Hafs, surah 1: Mishary (101) → Abdulbasit (201, a favourite) → back to Mishary; Mishary's Warsh is another riwayah
+        // Hafs, surah 1, the favourite is Abdulbasit (201): from Mishary (101, not a favourite) the first favourite; from the only favourite, no one
         assertEquals("201:1", CarQuran.nextReciter(c, lib, "101:1")!!.id)
-        assertEquals("101:1", CarQuran.nextReciter(c, lib, "201:1")!!.id)
+        assertEquals(null, CarQuran.nextReciter(c, lib, "201:1"))
         assertEquals(null, CarQuran.nextReciter(c, lib, "101:2")) // no one else has Al-Baqarah
         assertEquals(null, CarQuran.nextReciter(c, lib, "102:1")) // the only Warsh recitation
+    }
+
+    @Test fun nextReciterGoesRoundTheFavouritesOnly() {
+        val both = CarQuran.library("""{"favR":[10,20]}""")
+        assertEquals("201:1", CarQuran.nextReciter(c, both, "101:1")!!.id) // Abdulbasit, then back to Mishary
+        assertEquals("101:1", CarQuran.nextReciter(c, both, "201:1")!!.id)
+        val one = CarQuran.library("""{"favR":[20]}""")
+        assertEquals("201:112", CarQuran.nextReciter(c, one, "101:112")!!.id) // stays with the favourite, not on to Mishary
+        assertEquals(null, CarQuran.nextReciter(c, one, "201:112"))
+        // no favourite has Yusuf: everyone, A to Z (here only Mishary, so no one else)
+        assertEquals(null, CarQuran.nextReciter(c, one, "101:12"))
+        assertEquals("101:112", CarQuran.nextReciter(c, CarQuran.library("""{"favR":[]}"""), "201:112")!!.id) // no favourites at all: everyone in turn
     }
 
     @Test fun recitersByLetterInTheChosenRiwayah() {
