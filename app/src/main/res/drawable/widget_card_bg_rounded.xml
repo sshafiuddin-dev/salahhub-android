@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A dua or hadith card in the Rounded look: a lighter green on the green card -->
+<!-- A dua or hadith card in the Rounded look: the web app's soft green tint -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#24FFFFFF" />
-    <corners android:radius="18dp" />
+    <solid android:color="#E3F4EE" />
+    <corners android:radius="16dp" />
 </shape>

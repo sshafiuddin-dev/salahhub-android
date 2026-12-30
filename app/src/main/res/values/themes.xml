@@ -18,6 +18,7 @@
     <color name="w_dark_row_on">#24000000</color>
 
     <!-- The Rounded widget look: the solid green card and cream text of the web app's Rounded countdown card -->
+    <color name="r_green">#00634F</color>
     <color name="r_accent">#1B6B52</color>
     <color name="r_ink">#FFFBF8F1</color>
     <color name="r_muted">#FFD6E4DC</color>
