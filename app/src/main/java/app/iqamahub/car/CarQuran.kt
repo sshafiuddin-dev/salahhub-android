@@ -127,17 +127,17 @@ object CarQuran {
     }
 
     /**
-     * The same surah by the next reciter (Android Auto's Next reciter button): one who has it in the same riwayah,
-     * favourite reciters first, then the rest A to Z, and round again. Null when no one else has it.
+     * The same surah by the next reciter (Android Auto's Next reciter button), in the same riwayah, A to Z, and round again.
+     * Only favourite reciters while any of them has it; everyone only when none does. Null when no one else has it.
      */
     fun nextReciter(c: Catalog, lib: Library, id: String): Track? {
         val (m, s) = id.split(':').map { it.toIntOrNull() ?: return null }
         val cur = c.moshaf[m] ?: return null
-        val all = c.reciters.sortedBy { if (it.id in lib.favR) 0 else 1 } // stable: each group keeps its A to Z
-            .flatMap { r -> r.moshaf.mapNotNull { c.moshaf[it] } }.filter { s in it.surahs && it.rewaya == cur.rewaya }
-        val from = all.indexOfFirst { it.id == m }
-        val next = (1..all.size).map { all[(from + it).mod(all.size)] }.firstOrNull { it.reciterId != cur.reciterId } ?: return null
-        return track(c, "${next.id}:$s")
+        val has = c.reciters.mapNotNull { r -> r.moshaf.mapNotNull { c.moshaf[it] }.firstOrNull { s in it.surahs && it.rewaya == cur.rewaya } }
+        val pool = has.filter { it.reciterId in lib.favR }.ifEmpty { has }
+        if (pool.isEmpty()) return null
+        val next = pool[(pool.indexOfFirst { it.reciterId == cur.reciterId } + 1) % pool.size] // not in the pool (not a favourite): the first
+        return if (next.reciterId == cur.reciterId) null else track(c, "${next.id}:$s")
     }
 
     // ---- Asking by voice: "Hey Google, play Surah Al-Mulk by Alafasi on IqamaHub" (CarService.onPlayFromSearch) ----
