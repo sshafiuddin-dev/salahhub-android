@@ -39,7 +39,7 @@
         android:paddingStart="8dp"
         android:paddingEnd="8dp">
 
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.6" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
             android:text="@string/adhan" android:textColor="@color/muted" android:textSize="12sp" />
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
@@ -62,7 +62,7 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp">
 
-            <TextView android:id="@+id/name0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            <TextView android:id="@+id/name0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.6"
                 android:textColor="@color/ink" android:textSize="14sp" />
             <TextView android:id="@+id/adhan0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
@@ -89,7 +89,7 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp">
 
-            <TextView android:id="@+id/name1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            <TextView android:id="@+id/name1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.6"
                 android:textColor="@color/ink" android:textSize="14sp" />
             <TextView android:id="@+id/adhan1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
@@ -116,7 +116,7 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp">
 
-            <TextView android:id="@+id/name2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            <TextView android:id="@+id/name2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.6"
                 android:textColor="@color/ink" android:textSize="14sp" />
             <TextView android:id="@+id/adhan2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
@@ -143,7 +143,7 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp">
 
-            <TextView android:id="@+id/name3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            <TextView android:id="@+id/name3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.6"
                 android:textColor="@color/ink" android:textSize="14sp" />
             <TextView android:id="@+id/adhan3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
@@ -170,7 +170,7 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp">
 
-            <TextView android:id="@+id/name4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            <TextView android:id="@+id/name4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.6"
                 android:textColor="@color/ink" android:textSize="14sp" />
             <TextView android:id="@+id/adhan4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />
@@ -197,7 +197,7 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp">
 
-            <TextView android:id="@+id/name5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2"
+            <TextView android:id="@+id/name5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.6"
                 android:textColor="@color/ink" android:textSize="14sp" />
             <TextView android:id="@+id/adhan5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="end" android:textColor="@color/ink" android:textSize="14sp" />

@@ -16,12 +16,13 @@ class WidgetPlanTest {
          "cards":[{"kind":"Dua for today","ar":"رَبَّنَا","en":"Our Lord","src":"Hisn al-Muslim"},
                   {"kind":"Hadith of the day","ar":"إنَّمَا","en":"Deeds","src":"An-Nawawi’s Forty, no. 1 · Bukhari and Muslim"}]},
         {"label":"Wed, Dec 9","rows":[
-          {"name":"Fajr","adhan":9000,"iqama":9500,"a":"5:48 AM","i":"6:15 AM"}]}]}"""
+          {"name":"Fajr","ar":"الفجر","adhan":9000,"iqama":9500,"a":"5:48 AM","i":"6:15 AM"}]}]}"""
     private val days = WidgetPlan.days(json)
 
     @Test fun readsTheDaysAsThePageWritesThem() {
         assertEquals(listOf("Tue, Dec 8", "Wed, Dec 9"), days.map { it.label })
         assertEquals(Row("Isha", 4000, null, "5:53 PM", ""), days[0].rows[2])
+        assertEquals("الفجر", days[1].rows[0].ar) // sent since the web app handed over Arabic names
     }
 
     @Test fun beforeAnAdhanItIsNext() {
