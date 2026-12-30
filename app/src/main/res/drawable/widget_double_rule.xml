@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The double rule under the Classic widgets' header, as on the printed timetable -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:height="1dp" android:gravity="top"><shape><solid android:color="@color/rule" /></shape></item>
+    <item android:height="1dp" android:gravity="bottom"><shape><solid android:color="@color/rule" /></shape></item>
+</layer-list>

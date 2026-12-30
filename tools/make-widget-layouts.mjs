@@ -10,6 +10,9 @@ const CARDS = {
   liquid: { ink: 'lg_ink', muted: 'lg_muted', accent: 'lg_accent', shadow: 'lg_shadow' },
   liquid_dark: { ink: 'lgd_ink', muted: 'lgd_muted', accent: 'lgd_accent' },
 };
+// the countdown ring mark per look (drawable/ic_ring*.xml), and the Classic-only rules, which every other look draws transparent
+const RINGS = { white: 'ic_ring_light', dark: 'ic_ring_dark', rounded: 'ic_ring_light', liquid: 'ic_ring_dark', liquid_dark: 'ic_ring_light' };
+const noRules = (x) => x.replaceAll('@drawable/widget_double_rule', '@android:color/transparent').replaceAll('@color/rule', '@android:color/transparent');
 const LOOKS = {
   white: { ink: 'w_white_ink', muted: 'w_white_muted', accent: 'w_white_accent', shadow: 'w_white_shadow' },
   dark: { ink: 'w_dark_ink', muted: 'w_dark_muted', accent: 'w_dark_accent', shadow: 'w_dark_shadow' },
@@ -22,9 +25,10 @@ for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_card', '
       .replace('android:background="@drawable/widget_bg"', 'android:background="@android:color/transparent"')
       .replace('@drawable/widget_card_bg"', `@drawable/widget_card_bg_${look}"`) // the dua and hadith cards keep a see-through card of their own
       .replaceAll('@color/ink', `@color/${c.ink}`).replaceAll('@color/muted', `@color/${c.muted}`).replaceAll('@color/accent', `@color/${c.accent}`)
+      .replace('@drawable/ic_ring"', `@drawable/${RINGS[look]}"`)
       .replace(/(<(?:TextView|Chronometer)\b[^>]*?)(\s*\/>)/gs, (_, el, end) =>
         `${el}\n            android:shadowColor="@color/${c.shadow}" android:shadowDy="1" android:shadowRadius="4"${end}`);
-    x = x.replace(/<!--[\s\S]*?-->/, `<!-- Made by tools/make-widget-layouts.mjs from ${name}.xml (${look} text, no card): edit that file and run it again -->`);
+    x = noRules(x).replace(/<!--[\s\S]*?-->/, `<!-- Made by tools/make-widget-layouts.mjs from ${name}.xml (${look} text, no card): edit that file and run it again -->`);
     if (x === paper) throw new Error(`${name}: nothing changed`);
     writeFileSync(new URL(`${name}_${look}.xml`, dir), x);
     console.log('wrote', `${name}_${look}.xml`);
@@ -36,7 +40,9 @@ for (const name of ['widget_next', 'widget_day', 'widget_info', 'widget_card', '
       .replace('@drawable/widget_bg"', `@drawable/widget_bg_${look}"`)
       .replace('@drawable/widget_card_bg"', `@drawable/widget_card_bg_${look}"`)
       .replaceAll('@color/ink', `@color/${c.ink}`).replaceAll('@color/muted', `@color/${c.muted}`).replaceAll('@color/accent', `@color/${c.accent}`)
+      .replace('@drawable/ic_ring"', `@drawable/${RINGS[look]}"`)
       .replace(/<!--[\s\S]*?-->/, `<!-- Made by tools/make-widget-layouts.mjs from ${name}.xml (${look}): edit that file and run it again -->`);
+    r = noRules(r);
     if (c.shadow) r = r.replace(/(<(?:TextView|Chronometer)\b[^>]*?)(\s*\/>)/gs, (_, el, end) =>
       `${el}\n            android:shadowColor="@color/${c.shadow}" android:shadowDy="0" android:shadowRadius="3"${end}`);
     if (r === paper) throw new Error(`${name}: nothing changed`);

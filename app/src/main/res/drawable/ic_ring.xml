@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The countdown ring mark, still, three quarters full (DESIGN.md, The mark): paper -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="15dp" android:height="15dp" android:viewportWidth="20" android:viewportHeight="20">
+    <path android:pathData="M10,2 A8,8 0 1 1 10,18 A8,8 0 1 1 10,2" android:strokeWidth="2.6" android:strokeColor="#CFC4AE" />
+    <path android:pathData="M10,2 A8,8 0 1 1 2,10" android:strokeWidth="2.6" android:strokeColor="#1B6B52" android:strokeLineCap="round" />
+</vector>

@@ -22,8 +22,9 @@
         android:id="@+id/count"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:fontFamily="@font/newsreader_digits"
         android:textColor="@color/w_white_ink"
-        android:textSize="26sp"
+        android:textSize="28sp"
         android:textStyle="bold"
             android:shadowColor="@color/w_white_shadow" android:shadowDy="1" android:shadowRadius="4" />
 
