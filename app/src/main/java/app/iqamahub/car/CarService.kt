@@ -107,6 +107,10 @@ class CarService : MediaBrowserServiceCompat() {
 
         fun carryOn(ctx: Context) = Intent(ctx, CarService::class.java).setAction(CARRY)
 
+        /** A Bluetooth speaker just connected: have this player's session ready (paused) before the speaker's own Play, so that Play comes here and is asked about. */
+        fun hold(ctx: Context) = Intent(ctx, CarService::class.java).setAction(HOLD)
+        private const val HOLD = "app.iqamahub.HOLD"
+
         private const val CARRY = "app.iqamahub.CARRY_ON"
         private const val RECENT = "recent" // the last recitation, which the car offers to carry on
         private const val RETRY = "app.iqamahub.CAR_RETRY"
@@ -277,6 +281,11 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == HOLD) {
+            // the session was made active in onCreate; make it the newest again (the speaker's Play goes to the newest) unless something is playing
+            if (player == null && adhanText == null && duaPlayer == null) { session.isActive = false; session.isActive = true; showLast() }
+            return START_NOT_STICKY
+        }
         if (intent?.action == CARRY) { // the question's Play, with the app open or not
             AutoPlay.answered(this)
             if (player == null) adhanNote("Carrying on your recitation") else foreground() // at once, as for the adhan below

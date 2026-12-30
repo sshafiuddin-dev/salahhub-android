@@ -29,6 +29,8 @@ class BtConnect : BroadcastReceiver() {
         val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE) ?: return
         val kind = try { device.bluetoothClass?.deviceClass } catch (e: SecurityException) { null } ?: return
         if (!Speakers.asks(kind)) return
+        // at once, not after the wait below: the speaker's own Play comes first, and must find this app's player ready to ask
+        try { ctx.startService(CarService.hold(ctx)) } catch (e: Exception) { /* not allowed from the background here: the popup still comes after the wait */ }
         val pending = goAsync()
         // a few seconds: for the sound to move to the speaker, and for Android Auto to say it is connected
         Handler(Looper.getMainLooper()).postDelayed({ try { ask(ctx.applicationContext) } finally { pending.finish() } }, 4_000)
