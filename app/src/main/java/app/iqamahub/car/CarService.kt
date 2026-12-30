@@ -85,6 +85,14 @@ class CarService : MediaBrowserServiceCompat() {
 
         private var running: CarService? = null
         private const val PHONE = "app.iqamahub.PHONE_PLAYER"
+        // The service is exported (Android Auto binds to it), so any app can also start it with a command. Every command this app
+        // sends carries this install's secret; onStartCommand ignores one without it.
+        private const val TOKEN = "k"
+        private fun token(ctx: Context): String {
+            val p = ctx.createDeviceProtectedStorageContext().getSharedPreferences("car-key", Context.MODE_PRIVATE)
+            return p.getString(TOKEN, null) ?: java.util.UUID.randomUUID().toString().also { p.edit().putString(TOKEN, it).apply() }
+        }
+        private fun ownIntent(ctx: Context, action: String) = Intent(ctx, CarService::class.java).setAction(action).putExtra(TOKEN, token(ctx))
         private const val BUTTON = "app.iqamahub.PLAYER_BUTTON"
         // handed over here, not in the Intent: the service is exported, so another app could write an extra
         private var fromPage: JSONObject? = null
@@ -99,7 +107,7 @@ class CarService : MediaBrowserServiceCompat() {
             if (o.optString("cmd") != "load") { running?.let { s -> s.main.post { s.command(o) } }; return }
             if (CarQuran.phoneQueue(o) == null) return
             fromPage = o
-            ctx.startForegroundService(Intent(ctx, CarService::class.java).setAction(PHONE))
+            ctx.startForegroundService(ownIntent(ctx, PHONE))
         }
 
         val playing get() = running?.player?.let { runCatching { it.isPlaying }.getOrDefault(false) } == true
@@ -107,10 +115,10 @@ class CarService : MediaBrowserServiceCompat() {
         /** The last recitation, the newer of the car's and the phone player's; null if never played. */
         fun lastPlace(ctx: Context): JSONObject? = CarQuran.newerLast(ownLast(ctx), prefs(ctx).getString("quran", null))
 
-        fun carryOn(ctx: Context) = Intent(ctx, CarService::class.java).setAction(CARRY)
+        fun carryOn(ctx: Context) = ownIntent(ctx, CARRY)
 
         /** A Bluetooth speaker just connected: have this player's session ready (paused) before the speaker's own Play, so that Play comes here and is asked about. */
-        fun hold(ctx: Context) = Intent(ctx, CarService::class.java).setAction(HOLD)
+        fun hold(ctx: Context) = ownIntent(ctx, HOLD)
         private const val HOLD = "app.iqamahub.HOLD"
 
         private const val CARRY = "app.iqamahub.CARRY_ON"
@@ -160,7 +168,7 @@ class CarService : MediaBrowserServiceCompat() {
 
         /** An adhan while driving (Alarms.fire): say [text], then play [sound] through the car. */
         fun adhan(ctx: Context, text: String, sound: String) {
-            try { ctx.startForegroundService(Intent(ctx, CarService::class.java).setAction(ADHAN).putExtra("text", text).putExtra("sound", sound)) } catch (e: Exception) {}
+            try { ctx.startForegroundService(ownIntent(ctx, ADHAN).putExtra("text", text).putExtra("sound", sound)) } catch (e: Exception) {}
         }
 
         /** Favourites changed with the car's heart since the page last asked, as [[id, on], ...]; the page takes them into its own. */
@@ -289,6 +297,10 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action != null && intent.getStringExtra(TOKEN) != token(this)) { // not sent by this app
+            if (!foregroundShown) stopSelf(startId) // a startForegroundService from another app must not leave this one waiting to show itself
+            return START_NOT_STICKY
+        }
         if (intent?.action == HOLD) {
             // the session was made active in onCreate; make it the newest again (the speaker's Play goes to the newest) unless something is playing
             if (player == null && adhanText == null && duaPlayer == null) { session.isActive = false; session.isActive = true; showLast() }
@@ -709,7 +721,7 @@ class CarService : MediaBrowserServiceCompat() {
         stopPlayer()
         carry = false; offering = false
         retry = { retry = null; again() }
-        val tryAgain = PendingIntent.getService(this, 5, Intent(this, CarService::class.java).setAction(RETRY), PendingIntent.FLAG_IMMUTABLE)
+        val tryAgain = PendingIntent.getService(this, 5, ownIntent(this, RETRY), PendingIntent.FLAG_IMMUTABLE)
         session.setPlaybackState(PlaybackStateCompat.Builder().setActions(PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or PlaybackStateCompat.ACTION_STOP)
             .setState(PlaybackStateCompat.STATE_ERROR, 0, 0f).setErrorMessage(PlaybackStateCompat.ERROR_CODE_APP_ERROR, message)
             .setExtras(Bundle().apply { putString(ERROR_LABEL, getString(R.string.car_try_again)); putParcelable(ERROR_INTENT, tryAgain) }).build())
@@ -987,7 +999,7 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     private fun button(icon: Int, label: Int, name: String, code: Int) = Notification.Action.Builder(Icon.createWithResource(this, icon), getString(label),
-        PendingIntent.getService(this, code, Intent(this, CarService::class.java).setAction(BUTTON).putExtra("button", name), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build()
+        PendingIntent.getService(this, code, ownIntent(this, BUTTON).putExtra("button", name), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build()
 
     private fun state(s: Int, position: Long = PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN) = PlaybackStateCompat.Builder()
         .setActions(PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or PlaybackStateCompat.ACTION_PAUSE or PlaybackStateCompat.ACTION_STOP or
