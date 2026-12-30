@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.window.OnBackInvokedDispatcher
 import android.webkit.GeolocationPermissions
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -178,8 +179,8 @@ class MainActivity : Activity() {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { handleBack() }
         }
 
-        if (savedInstanceState != null) web.restoreState(savedInstanceState)
-        else web.loadUrl(UrlPolicy.HOME)
+        // restoreState gives null when the saved page can't be brought back (the app was killed in the background): load the home page, or the screen stays blank
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(UrlPolicy.HOME)
     }
 
     private fun buildOfflineView(): LinearLayout {
@@ -243,6 +244,16 @@ class MainActivity : Activity() {
                 offline.visibility = View.VISIBLE
                 offline.findViewWithTag<View>("retry")?.requestFocus()
             }
+        }
+
+        // A new load starts clean: one failed load must not keep the offline screen over every later good one
+        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) { mainFrameFailed = false }
+
+        // Android reclaimed the web view's renderer (memory): without this the view stays blank or the app closes. Start the screen again.
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            startActivity(Intent(this@MainActivity, MainActivity::class.java))
+            finish()
+            return true
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
