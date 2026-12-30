@@ -4,8 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
@@ -218,10 +220,16 @@ class CarService : MediaBrowserServiceCompat() {
     private val keeper = object : Runnable { override fun run() { keep(); report(); main.postDelayed(this, 10_000) } }
     private val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
 
+    // The Bluetooth or wired output went away: pause, so the recitation does not jump to the phone's speaker.
+    private val noisy = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) { if (player?.isPlaying == true) pause() }
+    }
+
     override fun onCreate() {
         super.onCreate()
         AutoPlay.watch(this)
         running = this
+        registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         session = MediaSessionCompat(this, "car").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) = play(mediaId)
@@ -319,6 +327,7 @@ class CarService : MediaBrowserServiceCompat() {
     override fun onDestroy() {
         if (running === this) running = null
         prefs(this).unregisterOnSharedPreferenceChangeListener(onStore)
+        runCatching { unregisterReceiver(noisy) }
         duaPlayer?.release(); duaPlayer = null
         Quiet.end(this, "car")
         stopAll()
