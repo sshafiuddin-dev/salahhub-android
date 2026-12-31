@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2x2. Widgets.adhkar draws it again at each moment its set can change, so no periodic update -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_adhkar"
+    android:initialLayout="@layout/widget_adhkar"
+    android:previewLayout="@layout/widget_adhkar"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen|keyguard"
+    android:configure="app.iqamahub.widget.WidgetSetup"
+    android:widgetFeatures="reconfigurable" />
