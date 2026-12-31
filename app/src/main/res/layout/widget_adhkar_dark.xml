@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make-widget-layouts.mjs from widget_adhkar.xml (dark text, no card): edit that file and run it again -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/adhkar_now"
+        android:textColor="@color/w_dark_muted"
+        android:textSize="12sp"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+
+    <TextView
+        android:id="@+id/ad_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:fontFamily="serif"
+        android:maxLines="2"
+        android:text="@string/widget_adhkar"
+        android:textColor="@color/w_dark_ink"
+        android:textSize="20sp"
+        android:textStyle="bold"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+
+    <TextView
+        android:id="@+id/ad_when"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="@color/w_dark_accent"
+        android:textSize="13sp"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+</LinearLayout>
