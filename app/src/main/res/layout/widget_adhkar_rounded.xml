@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/make-widget-layouts.mjs from widget_adhkar.xml (rounded): edit that file and run it again -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_rounded"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:background="@drawable/widget_hero_rounded" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="6dp" android:paddingBottom="6dp">
+
+        <TextView android:id="@+id/ak_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:ellipsize="end" android:fontFamily="serif" android:maxLines="1" android:text="@string/widget_adhkar"
+            android:textColor="@color/r_ink" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/ak_pos" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="8dp" android:maxLines="1" android:textColor="@color/r_muted" android:textSize="12sp" />
+    </LinearLayout>
+
+    <ListView
+        android:id="@+id/list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="0dp"
+        android:scrollbars="none" />
+
+    <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center" android:text="@string/adhkar_empty" android:textColor="@color/muted" android:textSize="13sp" />
+
+    <LinearLayout
+        android:id="@+id/ak_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton android:id="@+id/ak_prev" android:layout_width="44dp" android:layout_height="44dp"
+            android:background="@android:color/transparent" android:contentDescription="@string/previous" android:padding="10dp"
+            android:src="@drawable/ic_w_prev" android:tint="@color/ink" />
+        <TextView android:id="@+id/ak_count" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+            android:layout_marginStart="6dp" android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_pill" android:backgroundTint="@color/r_green"
+            android:gravity="center" android:maxLines="1" android:text="@string/adhkar_tap"
+            android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" />
+        <ImageButton android:id="@+id/ak_next" android:layout_width="44dp" android:layout_height="44dp"
+            android:background="@android:color/transparent" android:contentDescription="@string/next" android:padding="10dp"
+            android:src="@drawable/ic_w_next" android:tint="@color/ink" />
+    </LinearLayout>
+</LinearLayout>
