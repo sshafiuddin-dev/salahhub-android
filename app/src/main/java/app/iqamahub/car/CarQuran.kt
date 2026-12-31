@@ -278,6 +278,8 @@ object CarQuran {
 
     private fun trackNode(c: Catalog, prefix: String, id: String) = track(c, id)?.let { Node("$prefix/t:$id", it.title, it.sub, true) }
 
+    private fun count(n: Int, word: String) = if (n == 1) "1 $word" else "$n ${word}s"
+
     /** The rows of a folder. */
     fun children(c: Catalog, lib: Library, parent: String): List<Node> {
         val rw = riwaya(c, lib)
@@ -285,7 +287,7 @@ object CarQuran {
         return when {
             parent == "fav" -> lib.favT.mapNotNull { trackNode(c, "fav", it) } +
                 lib.favR.mapNotNull { id -> c.reciters.firstOrNull { it.id == id } }.map { Node("fav/r:${it.id}", it.name, "Favorite reciter", false) }
-            parent == "lists" -> lib.lists.map { Node("list:${it.id}", it.name, if (it.surahs != null) "${it.surahs.size} surahs, reciters picked for you" else "${it.tracks.size} recitations", false) }
+            parent == "lists" -> lib.lists.map { Node("list:${it.id}", it.name, if (it.surahs != null) "${count(it.surahs.size, "surah")}, reciters picked for you" else count(it.tracks.size, "recitation"), false) }
             parent.startsWith("list:") -> lib.lists.firstOrNull { it.id == parent.removePrefix("list:") }?.let { l ->
                 l.surahs?.map { s -> Node("$parent/s:$s", "$s. ${c.surahs[s] ?: "Surah $s"}", "A reciter is picked when it plays", true) }
                     ?: l.tracks.mapNotNull { trackNode(c, parent, it) }

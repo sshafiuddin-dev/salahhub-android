@@ -152,17 +152,19 @@ object Widgets {
                 v.setTextViewText(R.id.q_sub, if (last == null) "" else "$sub · ${ctx.getString(if (playing) R.string.quran_playing else R.string.quran_paused)}")
                 v.setViewVisibility(R.id.q_sub, if (last == null) View.GONE else View.VISIBLE)
                 v.setOnClickPendingIntent(R.id.q_open, open)
-                v.setTextViewTextSize(R.id.q_title, android.util.TypedValue.COMPLEX_UNIT_SP, if (tabs) 22f else 17f)
+                v.setTextViewTextSize(R.id.q_title, android.util.TypedValue.COMPLEX_UNIT_SP, if (tabs) 26f else 17f)
                 v.setViewVisibility(R.id.q_tabs, if (tabs) View.VISIBLE else View.GONE)
                 v.setViewVisibility(R.id.q_list, if (list) View.VISIBLE else View.GONE)
                 v.setViewVisibility(R.id.q_empty, if (list) View.VISIBLE else View.GONE)
                 if (list) {
+                    val accent = ctx.getColor(st.accent) // the chosen switch is filled with it: dark text on a light accent, white on a dark one
+                    val onAccent = if (android.graphics.Color.luminance(accent) > 0.5f) 0xFF0B1F2A.toInt() else 0xFFFFFFFF.toInt()
                     val t = if (tabs) looks(ctx).getInt("qtab", 0) else 0
                     for ((btn, code, which) in listOf(Triple(R.id.q_tab_f, 35, 0), Triple(R.id.q_tab_p, 36, 1))) {
                         v.setOnClickPendingIntent(btn, PendingIntent.getBroadcast(ctx, code, Intent(ctx, QuranWidget::class.java).setAction(QuranWidget.TAB).putExtra("tab", which),
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                         v.setInt(btn, "setBackgroundResource", if (t == which) R.drawable.widget_pill else 0)
-                        v.setTextColor(btn, if (t == which) 0xFFFFFFFF.toInt() else ctx.getColor(st.ink))
+                        v.setTextColor(btn, if (t == which) onAccent else ctx.getColor(st.ink))
                     }
                     v.setRemoteAdapter(R.id.q_list, Intent(ctx, QuranListService::class.java).putExtra(QuranListService.STYLE, st.ordinal).putExtra(QuranListService.TAB, t)
                         .setData(Uri.parse("iqamahub://qlist/$id/${st.ordinal}/$t")))
@@ -173,13 +175,22 @@ object Widgets {
                         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)))
                 }
                 val canPlay = last != null || loaded
-                v.setViewVisibility(R.id.q_toggle, if (canPlay) View.VISIBLE else View.GONE)
-                v.setImageViewResource(R.id.q_toggle, if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play)
-                v.setContentDescription(R.id.q_toggle, ctx.getString(if (playing) R.string.pause else R.string.play))
-                v.setOnClickPendingIntent(R.id.q_toggle, press(31, "toggle"))
-                for ((btn, code, name) in listOf(Triple(R.id.q_prev, 32, "prev"), Triple(R.id.q_next, 33, "next"))) {
-                    v.setViewVisibility(btn, if (loaded && wide) View.VISIBLE else View.GONE)
-                    v.setOnClickPendingIntent(btn, press(code, name))
+                // tall: three large round buttons under the title, as on the outer screen's own player; otherwise the small ones beside it
+                val icon = if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play
+                val say = ctx.getString(if (playing) R.string.pause else R.string.play)
+                for ((btn, big) in listOf(R.id.q_toggle to false, R.id.q_toggle_l to true)) {
+                    v.setViewVisibility(btn, if (canPlay && big == tabs) View.VISIBLE else View.GONE)
+                    v.setImageViewResource(btn, icon)
+                    v.setContentDescription(btn, say)
+                    v.setOnClickPendingIntent(btn, press(31, "toggle"))
+                }
+                v.setViewVisibility(R.id.q_big, if (canPlay && tabs) View.VISIBLE else View.GONE)
+                // previous and next also start from the last place when no player is loaded yet (CarService)
+                for ((btns, code, name) in listOf(Triple(listOf(R.id.q_prev, R.id.q_prev_l), 32, "prev"), Triple(listOf(R.id.q_next, R.id.q_next_l), 33, "next"))) {
+                    for ((i, btn) in btns.withIndex()) {
+                        v.setViewVisibility(btn, if (canPlay && wide && (i == 1) == tabs) View.VISIBLE else View.GONE)
+                        v.setOnClickPendingIntent(btn, press(code, name))
+                    }
                 }
             })
         }

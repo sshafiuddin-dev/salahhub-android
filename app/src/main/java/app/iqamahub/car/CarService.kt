@@ -354,7 +354,7 @@ class CarService : MediaBrowserServiceCompat() {
                     b == "toggle" && player?.isPlaying == true -> t.pause()
                     b == "toggle" -> { carry = false; if (player != null) resume() else if (last() != null) resumeLast() }
                     b == "play" -> intent.getStringExtra("id")?.takeIf { PLAYABLE.matches(it) }?.let { play(it) } // a row of the widget's list
-                    player == null -> {}
+                    player == null -> if (last() != null && (b == "next" || b == "prev")) { carry = false; resumeLast(if (b == "next") 1 else -1) } // no player yet: start from the next or previous
                     b == "next" -> t.skipToNext()
                     b == "prev" -> t.skipToPrevious()
                 }
@@ -813,15 +813,16 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     /** Play: the last list again, from the surah and place it stopped. */
-    private fun resumeLast() {
+    /** Carries on from the last place; [step] 1 or -1 starts at the next or previous recitation of its queue instead (the widget's buttons with no player yet). */
+    private fun resumeLast(step: Int = 0) {
         val l = last() ?: return play(NEXT)
         val ids = l.optJSONArray("ids") ?: return play(NEXT)
-        val cur = ids.optString(l.optInt("at"))
+        val cur = ids.optString(Math.floorMod(l.optInt("at") + step, maxOf(1, ids.length())))
         thread {
             val c = catalog()
             if (c == null) { main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { resumeLast() } }; return@thread }
             val q = (0 until ids.length()).mapNotNull { CarQuran.track(c, ids.optString(it)) }
-            main.post { carry = false; if (q.isNotEmpty()) { queue = q; go(q.indexOfFirst { it.id == cur }.coerceAtLeast(0), l.optLong("pos")) } }
+            main.post { carry = false; if (q.isNotEmpty()) { queue = q; go(q.indexOfFirst { it.id == cur }.coerceAtLeast(0), if (step == 0) l.optLong("pos") else 0) } }
         }
     }
 
