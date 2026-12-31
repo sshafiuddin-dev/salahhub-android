@@ -53,4 +53,11 @@
     <string name="pause">Pause</string>
     <string name="next">Next</string>
     <string name="previous">Previous</string>
+    <string name="widget_adhkar">Adhkar counter</string>
+    <string name="adhkar_empty">Open the app for today\'s adhkar</string>
+    <string name="adhkar_tap">Tap to count</string>
+    <string name="adhkar_done">Done ✓</string>
+    <string name="adhkar_once">said once</string>
+    <string name="adhkar_times">%1$d times</string>
+    <string name="adhkar_count">%1$d / %2$d · %3$d to go</string>
 </resources>

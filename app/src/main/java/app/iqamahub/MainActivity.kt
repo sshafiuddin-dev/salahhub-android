@@ -479,6 +479,21 @@ class MainActivity : Activity() {
             }
         }
 
+        /** The Adhkar tab's counts, {"day","c"}, sent whenever they change: the Adhkar widget shows them (and replaces its own). */
+        @JavascriptInterface
+        fun setCounts(json: String) {
+            if (json.length > 100_000) return
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                app.iqamahub.widget.Counts.set(this@MainActivity, json)
+                app.iqamahub.widget.Widgets.adhkar(this@MainActivity)
+            }
+        }
+
+        /** The taps made on the Adhkar widget since last asked, {"day","c"}, for the page to merge (counter.js mergeCounts); "" if none. */
+        @JavascriptInterface
+        fun takeCounts(): String = app.iqamahub.widget.Counts.take(this@MainActivity)
+
         /** Where the car last stopped (track ids, place, position and time), for the Quran tab's Carry on card; "" if never. */
         @JavascriptInterface
         fun carLast(): String = CarService.ownLast(this@MainActivity)?.toString() ?: ""
