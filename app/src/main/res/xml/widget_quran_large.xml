@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Quran player with playlists": 4x3, the large layout whatever height the launcher reports (QuranLargeWidget). No setup screen, as the others: the Razr's outer screen lists only widgets without one. The look is the shared one. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_quran_large"
+    android:initialLayout="@layout/widget_quran"
+    android:previewLayout="@layout/widget_quran"
+    android:minWidth="250dp"
+    android:minHeight="200dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="170dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

@@ -62,6 +62,13 @@ class QuranWidget : AppWidgetProvider() {
     override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
 }
 
+/** "Quran player with playlists": the same player, always with the large layout (title, round buttons, tabs and list) at whatever height the launcher reports. */
+class QuranLargeWidget : AppWidgetProvider() {
+    override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) = Widgets.quran(ctx)
+    override fun onAppWidgetOptionsChanged(ctx: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) = Widgets.quran(ctx)
+    override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
+}
+
 /** A widget's look, picked on the setup screen (WidgetSetup): its layouts and the colours for the next prayer's row. */
 enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val quran: Int, val adhkar: Int, val ink: Int, val accent: Int, val rowOn: Int, val bg: Int = 0, val fills: Int = 0) {
     PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_card, R.layout.widget_ramadan, R.layout.widget_quran, R.layout.widget_adhkar,
@@ -102,7 +109,7 @@ object Widgets {
         val wm = AppWidgetManager.getInstance(ctx)
         val e = looks(ctx).edit().putInt("shared", style.ordinal).putInt("bgshared", pct)
         // by name, as the Adhkar counter arrives in its own change
-        for (c in listOf("NextWidget", "QuranWidget", "AdhkarWidget"))
+        for (c in listOf("NextWidget", "QuranWidget", "QuranLargeWidget", "AdhkarWidget"))
             for (i in wm.getAppWidgetIds(ComponentName(ctx.packageName, "app.iqamahub.widget.$c"))) e.remove("style$i").remove("bg$i")
         e.apply()
         update(ctx)
@@ -131,7 +138,8 @@ object Widgets {
     /** The Quran widgets: the surah and reciter, and the buttons that fit. Previous and next only while a recitation is loaded and the widget is wide enough. */
     fun quran(ctx: Context) {
         val wm = AppWidgetManager.getInstance(ctx)
-        val ids = wm.getAppWidgetIds(ComponentName(ctx, QuranWidget::class.java))
+        val largeIds = wm.getAppWidgetIds(ComponentName(ctx, QuranLargeWidget::class.java)).toSet()
+        val ids = wm.getAppWidgetIds(ComponentName(ctx, QuranWidget::class.java)) + largeIds
         if (ids.isEmpty()) return
         val last = CarService.lastPlace(ctx)
         val playing = CarService.playing
@@ -142,9 +150,13 @@ object Widgets {
             val st = style(ctx, id)
             val opts = wm.getAppWidgetOptions(id)
             val wide = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) >= 200
-            val h = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 50)
-            val list = h >= 110 && wide // taller than one row: the first favourites or playlists; taller still: the switch between them
-            val tabs = h >= 170 && wide
+            // MIN_HEIGHT is the height in landscape and MAX_HEIGHT the height in portrait, and launchers fill them differently: take the one for how the phone is held
+            val portrait = ctx.resources.configuration.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val h = opts.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+                .takeIf { it > 0 } ?: opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 50)
+            val large = id in largeIds // the "with playlists" widget is always the large one
+            val list = (large || h >= 110) && wide // taller than one row: the first favourites or playlists; taller still: the switch between them
+            val tabs = (large || h >= 170) && wide
             wm.updateAppWidget(id, RemoteViews(ctx.packageName, st.quran).also { v ->
                 paint(ctx, v, st, opacity(ctx, id))
                 // what is loaded now, not the place kept every ten seconds (which lags a new recitation); the state first, so a long line never cuts it off

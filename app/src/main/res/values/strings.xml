@@ -42,6 +42,7 @@
     <string name="widget_info">Prayer, weather, dua and hadith</string>
     <string name="widget_ramadan">Ramadan countdown</string>
     <string name="widget_quran">Quran player</string>
+    <string name="widget_quran_large">Quran player with playlists</string>
     <string name="quran_empty">Open the Quran tab</string>
     <string name="quran_playing">Playing</string>
     <string name="quran_paused">Paused</string>
