@@ -56,7 +56,7 @@ class QuranWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) = Widgets.quran(ctx)
     override fun onAppWidgetOptionsChanged(ctx: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) = Widgets.quran(ctx) // resized: 2x1 drops previous and next, taller adds the lists
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == TAB) Widgets.setQuranTab(ctx, intent.getIntExtra("tab", 0).coerceIn(0, 1)) else super.onReceive(ctx, intent)
+        if (intent.action == TAB) Widgets.setQuranTab(ctx, intent.getIntExtra("tab", 0).coerceIn(0, 2)) else super.onReceive(ctx, intent)
     }
     companion object { const val TAB = "app.iqamahub.QURAN_TAB" }
     override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
@@ -163,7 +163,7 @@ object Widgets {
                     val accent = ctx.getColor(st.accent) // the chosen switch is filled with it: dark text on a light accent, white on a dark one
                     val onAccent = if (android.graphics.Color.luminance(accent) > 0.5f) 0xFF0B1F2A.toInt() else 0xFFFFFFFF.toInt()
                     val t = if (tabs) looks(ctx).getInt("qtab", 0) else 0
-                    for ((btn, code, which) in listOf(Triple(R.id.q_tab_f, 35, 0), Triple(R.id.q_tab_p, 36, 1))) {
+                    for ((btn, code, which) in listOf(Triple(R.id.q_tab_f, 35, 0), Triple(R.id.q_tab_r, 37, 1), Triple(R.id.q_tab_p, 36, 2))) {
                         v.setOnClickPendingIntent(btn, PendingIntent.getBroadcast(ctx, code, Intent(ctx, QuranWidget::class.java).setAction(QuranWidget.TAB).putExtra("tab", which),
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                         v.setInt(btn, "setBackgroundResource", if (t == which) R.drawable.widget_pill else 0)
@@ -172,7 +172,7 @@ object Widgets {
                     v.setRemoteAdapter(R.id.q_list, Intent(ctx, QuranListService::class.java).putExtra(QuranListService.STYLE, st.ordinal).putExtra(QuranListService.TAB, t)
                         .setData(Uri.parse("iqamahub://qlist/$id/${st.ordinal}/$t")))
                     v.setEmptyView(R.id.q_list, R.id.q_empty)
-                    v.setTextViewText(R.id.q_empty, ctx.getString(if (CarService.widgetRows(ctx, t == 1) == null) R.string.quran_list_missing else if (t == 1) R.string.quran_no_lists else R.string.quran_no_fav))
+                    v.setTextViewText(R.id.q_empty, ctx.getString(if (CarService.widgetRows(ctx, t) == null) R.string.quran_list_missing else if (t == 2) R.string.quran_no_lists else if (t == 1) R.string.quran_no_reciters else R.string.quran_no_fav))
                     // a row plays: each row adds its own id to this template, which must therefore be changeable
                     v.setPendingIntentTemplate(R.id.q_list, PendingIntent.getService(ctx, 34, CarService.widgetButton(ctx, "play"),
                         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)))

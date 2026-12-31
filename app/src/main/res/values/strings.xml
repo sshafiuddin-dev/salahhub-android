@@ -53,7 +53,10 @@
     <string name="pause">Pause</string>
     <string name="next">Next</string>
     <string name="previous">Previous</string>
-    <string name="quran_favourites">Favourites</string>
+    <string name="quran_favourites">Surahs</string>
+    <string name="quran_reciters">Reciters</string>
+    <string name="quran_row_play">▶  Play</string>
+    <string name="quran_no_reciters">Your favourite reciters show here. Heart a reciter in the Quran tab</string>
     <string name="quran_playlists">Playlists</string>
     <string name="quran_no_fav">Your favourite recitations show here. Heart a surah while it plays in the Quran tab</string>
     <string name="quran_no_lists">No playlists yet. Make one in the Quran tab</string>

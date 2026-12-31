@@ -111,12 +111,16 @@
         android:visibility="gone">
 
         <TextView android:id="@+id/q_tab_f" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1"
-            android:layout_marginEnd="4dp" android:backgroundTint="@color/w_dark_accent" android:gravity="center"
-            android:text="@string/quran_favourites" android:textColor="@color/w_dark_ink" android:textSize="13sp" android:textStyle="bold"
+            android:layout_marginStart="1dp" android:layout_marginEnd="1dp" android:backgroundTint="@color/w_dark_accent" android:gravity="center"
+            android:maxLines="1" android:text="@string/quran_favourites" android:textColor="@color/w_dark_ink" android:textSize="11sp" android:textStyle="bold"
+            android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
+        <TextView android:id="@+id/q_tab_r" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1"
+            android:layout_marginStart="1dp" android:layout_marginEnd="1dp" android:backgroundTint="@color/w_dark_accent" android:gravity="center"
+            android:maxLines="1" android:text="@string/quran_reciters" android:textColor="@color/w_dark_ink" android:textSize="11sp" android:textStyle="bold"
             android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
         <TextView android:id="@+id/q_tab_p" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1"
-            android:layout_marginStart="4dp" android:backgroundTint="@color/w_dark_accent" android:gravity="center"
-            android:text="@string/quran_playlists" android:textColor="@color/w_dark_ink" android:textSize="13sp" android:textStyle="bold"
+            android:layout_marginStart="1dp" android:layout_marginEnd="1dp" android:backgroundTint="@color/w_dark_accent" android:gravity="center"
+            android:maxLines="1" android:text="@string/quran_playlists" android:textColor="@color/w_dark_ink" android:textSize="11sp" android:textStyle="bold"
             android:shadowColor="@color/w_dark_shadow" android:shadowDy="1" android:shadowRadius="4" />
     </LinearLayout>
 
