@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2x1. Widgets.kt redraws at each adhan and iqama, so no periodic update -->
+<!-- 2x1. Widgets.kt redraws at each adhan and iqama, so no periodic update. Without a setup screen on purpose: the Razr's outer screen lists only widgets that have none. The look is the shared one, picked in the app (Widgets.style). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_next"
     android:initialLayout="@layout/widget_next"
@@ -10,6 +10,4 @@
     android:targetCellHeight="1"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen"
-    android:configure="app.iqamahub.widget.WidgetSetup"
-    android:widgetFeatures="reconfigurable" />
+    android:widgetCategory="home_screen" />

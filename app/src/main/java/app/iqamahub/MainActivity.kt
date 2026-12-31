@@ -470,6 +470,30 @@ class MainActivity : Activity() {
         fun appInfo(): String = org.json.JSONObject().put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
             .put("test", packageName.endsWith(".debug")).put("carOff", true).put("wake", true).put("player", true).put("files", true).toString()
 
+        /** Settings: the look that Next prayer, Quran player and Adhkar counter share (they have no setup screen of their own). */
+        @JavascriptInterface
+        fun openWidgetLook() {
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                startActivity(Intent(this@MainActivity, app.iqamahub.widget.WidgetSetup::class.java).putExtra(app.iqamahub.widget.WidgetSetup.SHARED, true))
+            }
+        }
+
+        /** The Adhkar tab's counts, {"day","c"}, sent whenever they change: the Adhkar widget shows them (and replaces its own). */
+        @JavascriptInterface
+        fun setCounts(json: String) {
+            if (json.length > 100_000) return
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                app.iqamahub.widget.Counts.set(this@MainActivity, json)
+                app.iqamahub.widget.Widgets.adhkar(this@MainActivity)
+            }
+        }
+
+        /** The taps made on the Adhkar widget since last asked, {"day","c"}, for the page to merge (counter.js mergeCounts); "" if none. */
+        @JavascriptInterface
+        fun takeCounts(): String = app.iqamahub.widget.Counts.take(this@MainActivity)
+
         /** Where the car last stopped (track ids, place, position and time), for the Quran tab's Carry on card; "" if never. */
         @JavascriptInterface
         fun carLast(): String = CarService.ownLast(this@MainActivity)?.toString() ?: ""
