@@ -97,8 +97,9 @@ object Widgets {
     fun setShared(ctx: Context, style: Style, pct: Int) {
         val wm = AppWidgetManager.getInstance(ctx)
         val e = looks(ctx).edit().putInt("shared", style.ordinal).putInt("bgshared", pct)
-        for (c in listOf(NextWidget::class.java, QuranWidget::class.java, AdhkarWidget::class.java))
-            for (i in wm.getAppWidgetIds(ComponentName(ctx, c))) e.remove("style$i").remove("bg$i")
+        // by name, as the Adhkar counter arrives in its own change
+        for (c in listOf("NextWidget", "QuranWidget", "AdhkarWidget"))
+            for (i in wm.getAppWidgetIds(ComponentName(ctx.packageName, "app.iqamahub.widget.$c"))) e.remove("style$i").remove("bg$i")
         e.apply()
         update(ctx)
     }
