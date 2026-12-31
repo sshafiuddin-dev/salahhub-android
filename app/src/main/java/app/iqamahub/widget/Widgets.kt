@@ -147,10 +147,13 @@ object Widgets {
             val tabs = h >= 170 && wide
             wm.updateAppWidget(id, RemoteViews(ctx.packageName, st.quran).also { v ->
                 paint(ctx, v, st, opacity(ctx, id))
-                v.setTextViewText(R.id.q_title, last?.optString("title")?.ifEmpty { null } ?: ctx.getString(R.string.quran_empty))
-                val sub = last?.optString("sub").orEmpty()
-                v.setTextViewText(R.id.q_sub, if (last == null) "" else "$sub · ${ctx.getString(if (playing) R.string.quran_playing else R.string.quran_paused)}")
-                v.setViewVisibility(R.id.q_sub, if (last == null) View.GONE else View.VISIBLE)
+                // what is loaded now, not the place kept every ten seconds (which lags a new recitation); the state first, so a long line never cuts it off
+                val now = CarService.nowPlaying
+                val shown = now != null || last != null
+                v.setTextViewText(R.id.q_title, now?.first ?: last?.optString("title")?.ifEmpty { null } ?: ctx.getString(R.string.quran_empty))
+                val sub = now?.second ?: last?.optString("sub").orEmpty()
+                v.setTextViewText(R.id.q_sub, if (!shown) "" else "${ctx.getString(if (playing) R.string.quran_playing else R.string.quran_paused)} · $sub")
+                v.setViewVisibility(R.id.q_sub, if (shown) View.VISIBLE else View.GONE)
                 v.setOnClickPendingIntent(R.id.q_open, open)
                 v.setTextViewTextSize(R.id.q_title, android.util.TypedValue.COMPLEX_UNIT_SP, if (tabs) 26f else 17f)
                 v.setViewVisibility(R.id.q_tabs, if (tabs) View.VISIBLE else View.GONE)

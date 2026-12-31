@@ -110,6 +110,9 @@ class CarService : MediaBrowserServiceCompat() {
             ctx.startForegroundService(ownIntent(ctx, PHONE))
         }
 
+        /** The recitation loaded now, as its title and its second line, for the widget (null with no player). */
+        val nowPlaying: Pair<String, String>? get() = running?.takeIf { it.player != null }?.let { r -> r.queue.getOrNull(r.at)?.let { it.title to it.sub } }
+
         /** A player is loaded (playing or paused), so previous and next mean something. */
         val loaded get() = running?.player != null
 
