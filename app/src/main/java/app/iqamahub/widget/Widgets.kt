@@ -18,6 +18,7 @@ import app.iqamahub.alarms.Alarms
 import app.iqamahub.car.CarService
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlin.concurrent.thread
 
 /** Small home-screen widget: the next prayer and a countdown. */
@@ -58,20 +59,26 @@ class QuranWidget : AppWidgetProvider() {
     override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
 }
 
+/** Adhkar widget: which adhkar fit the time of day (see Adhkar). Drawn again at each moment that can change it. */
+class AdhkarWidget : AppWidgetProvider() {
+    override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) = Widgets.update(ctx)
+    override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
+}
+
 /** A widget's look, picked on the setup screen (WidgetSetup): its layouts and the colours for the next prayer's row. */
-enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val quran: Int, val ink: Int, val accent: Int, val rowOn: Int, val bg: Int = 0, val fills: Int = 0) {
-    PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_card, R.layout.widget_ramadan, R.layout.widget_quran,
+enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val quran: Int, val adhkar: Int, val ink: Int, val accent: Int, val rowOn: Int, val bg: Int = 0, val fills: Int = 0) {
+    PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_card, R.layout.widget_ramadan, R.layout.widget_quran, R.layout.widget_adhkar,
         R.color.ink, R.color.accent, R.drawable.widget_row_on, R.drawable.widget_bg, R.array.widget_fill_paper),
-    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.layout.widget_info_white, R.layout.widget_card_white, R.layout.widget_ramadan_white, R.layout.widget_quran_white,
+    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.layout.widget_info_white, R.layout.widget_card_white, R.layout.widget_ramadan_white, R.layout.widget_quran_white, R.layout.widget_adhkar_white,
         R.color.w_white_ink, R.color.w_white_accent, R.drawable.widget_row_on_white),
-    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_card_dark, R.layout.widget_ramadan_dark, R.layout.widget_quran_dark,
+    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_card_dark, R.layout.widget_ramadan_dark, R.layout.widget_quran_dark, R.layout.widget_adhkar_dark,
         R.color.w_dark_ink, R.color.w_dark_accent, R.drawable.widget_row_on_dark),
     // last, because a widget keeps its look by number
-    ROUNDED(R.layout.widget_next_rounded, R.layout.widget_day_rounded, R.layout.widget_info_rounded, R.layout.widget_card_rounded, R.layout.widget_ramadan_rounded, R.layout.widget_quran_rounded,
+    ROUNDED(R.layout.widget_next_rounded, R.layout.widget_day_rounded, R.layout.widget_info_rounded, R.layout.widget_card_rounded, R.layout.widget_ramadan_rounded, R.layout.widget_quran_rounded, R.layout.widget_adhkar_rounded,
         R.color.ink, R.color.r_green, R.drawable.widget_row_on_rounded, R.drawable.widget_bg_rounded, R.array.widget_fill_rounded),
-    LIQUID(R.layout.widget_next_liquid, R.layout.widget_day_liquid, R.layout.widget_info_liquid, R.layout.widget_card_liquid, R.layout.widget_ramadan_liquid, R.layout.widget_quran_liquid,
+    LIQUID(R.layout.widget_next_liquid, R.layout.widget_day_liquid, R.layout.widget_info_liquid, R.layout.widget_card_liquid, R.layout.widget_ramadan_liquid, R.layout.widget_quran_liquid, R.layout.widget_adhkar_liquid,
         R.color.lg_ink, R.color.lg_accent, R.drawable.widget_row_on_liquid, R.drawable.widget_bg_liquid, R.array.widget_fill_liquid),
-    LIQUID_DARK(R.layout.widget_next_liquid_dark, R.layout.widget_day_liquid_dark, R.layout.widget_info_liquid_dark, R.layout.widget_card_liquid_dark, R.layout.widget_ramadan_liquid_dark, R.layout.widget_quran_liquid_dark,
+    LIQUID_DARK(R.layout.widget_next_liquid_dark, R.layout.widget_day_liquid_dark, R.layout.widget_info_liquid_dark, R.layout.widget_card_liquid_dark, R.layout.widget_ramadan_liquid_dark, R.layout.widget_quran_liquid_dark, R.layout.widget_adhkar_liquid_dark,
         R.color.lgd_ink, R.color.lgd_accent, R.drawable.widget_row_on_liquid_dark, R.drawable.widget_bg_liquid_dark, R.array.widget_fill_liquid_dark),
 }
 
@@ -152,7 +159,8 @@ object Widgets {
         val info = wm.getAppWidgetIds(ComponentName(ctx, InfoWidget::class.java))
         val rm = wm.getAppWidgetIds(ComponentName(ctx, RamadanWidget::class.java))
         quran(ctx)
-        if (small.isEmpty() && wide.isEmpty() && info.isEmpty() && rm.isEmpty()) return
+        val adhkarIds = wm.getAppWidgetIds(ComponentName(ctx, AdhkarWidget::class.java))
+        if (small.isEmpty() && wide.isEmpty() && info.isEmpty() && rm.isEmpty() && adhkarIds.isEmpty()) return
         val now = System.currentTimeMillis()
         val plan = Alarms.plan(ctx)
         val days = WidgetPlan.days(plan)
@@ -206,9 +214,21 @@ object Widgets {
                 v.setViewVisibility(view, if (text.isNullOrEmpty()) View.GONE else View.VISIBLE)
             }
         })
-        // again at the next adhan or iqama, or at midnight for the new day's cards and Ramadan count, whichever is first
+        // Adhkar: the set for this moment (rows of today's day; Ramadan stands in for "fasting", the page's own fasting choice is not sent)
+        val ramadan = WidgetPlan.ramadan(plan)?.let { r -> ChronoUnit.DAYS.between(today, r.start).let { it <= 0 && it > -30 } } == true
+        val todayRows = WidgetPlan.today(days, today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())?.rows.orEmpty()
+        val set = Adhkar.pick(todayRows, now, ramadan)
+        val openAdhkar = PendingIntent.getActivity(ctx, 4, Intent(ctx, MainActivity::class.java).putExtra(MainActivity.TAB, "adhkar"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        for (id in adhkarIds) wm.updateAppWidget(id, RemoteViews(ctx.packageName, style(ctx, id).adhkar).also { v ->
+            paint(ctx, v, style(ctx, id), opacity(ctx, id))
+            v.setTextViewText(R.id.ad_title, set.title)
+            v.setTextViewText(R.id.ad_when, set.whenText)
+            v.setOnClickPendingIntent(R.id.widget, openAdhkar)
+        })
+        // again at the next adhan or iqama or Adhkar change, or at midnight for the new day's cards and Ramadan count, whichever is first
         val midnight = today.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        refreshAt(ctx, minOf(next?.at ?: midnight, midnight))
+        val change = if (adhkarIds.isEmpty()) null else Adhkar.edges(todayRows, ramadan).filter { it > now }.minOrNull()
+        refreshAt(ctx, minOf(next?.at ?: midnight, midnight, change ?: midnight))
     }
 
     // The top of both widgets: "Asr in" / "Dhuhr iqama in", a countdown the launcher ticks by itself, and the time
