@@ -11,6 +11,4 @@
     android:targetCellHeight="1"
     android:resizeMode="horizontal"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen|keyguard"
-    android:configure="app.iqamahub.widget.WidgetSetup"
-    android:widgetFeatures="reconfigurable" />
+    android:widgetCategory="home_screen" />

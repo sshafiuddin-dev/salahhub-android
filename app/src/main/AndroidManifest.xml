@@ -152,14 +152,14 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ramadan" />
         </receiver>
 
-        <receiver android:name=".widget.QuranWidget" android:exported="false" android:label="@string/widget_quran">
+        <receiver android:name=".widget.QuranWidget" android:exported="true" android:label="@string/widget_quran">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quran" />
         </receiver>
 
-        <receiver android:name=".widget.AdhkarWidget" android:exported="false" android:label="@string/widget_adhkar">
+        <receiver android:name=".widget.AdhkarWidget" android:exported="true" android:label="@string/widget_adhkar">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
