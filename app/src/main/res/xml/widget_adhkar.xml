@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 4x3. Widgets.adhkar draws it again at each moment its set can change and after each tap, so no periodic update -->
+<!-- 4x3. Widgets.adhkar draws it again at each moment its set can change and after each tap, so no periodic update. No setup screen: the Razr's outer screen does not list a widget that has one; the look is the shared one (Widgets.style) -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_adhkar"
     android:initialLayout="@layout/widget_adhkar"
@@ -10,6 +10,4 @@
     android:targetCellHeight="3"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen"
-    android:configure="app.iqamahub.widget.WidgetSetup"
-    android:widgetFeatures="reconfigurable" />
+    android:widgetCategory="home_screen" />

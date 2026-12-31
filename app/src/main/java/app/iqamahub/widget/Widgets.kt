@@ -90,7 +90,8 @@ object Widgets {
     // Each widget's look, kept where it can be read before the phone is first unlocked (as the alerts are, see Alarms)
     private fun looks(ctx: Context) = ctx.createDeviceProtectedStorageContext().getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
-    fun style(ctx: Context, id: Int): Style = Style.entries.getOrNull(looks(ctx).getInt("style$id", 0)) ?: Style.PAPER
+    // A widget with no setup screen (they are listed on the Razr's outer screen only without one) has no look of its own: it follows the shared one
+    fun style(ctx: Context, id: Int): Style = Style.entries.getOrNull(looks(ctx).getInt("style$id", looks(ctx).getInt("shared", 0))) ?: Style.PAPER
 
     fun setStyle(ctx: Context, id: Int, style: Style) = looks(ctx).edit().putInt("style$id", style.ordinal).apply()
 
