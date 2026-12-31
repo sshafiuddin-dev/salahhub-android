@@ -54,7 +54,11 @@ class RamadanWidget : AppWidgetProvider() {
 /** Quran player widget: the last recitation with previous, play/pause and next, which drive the app's one player (CarService). Redrawn when that changes. */
 class QuranWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) = Widgets.quran(ctx)
-    override fun onAppWidgetOptionsChanged(ctx: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) = Widgets.quran(ctx) // resized: 2x1 drops previous and next
+    override fun onAppWidgetOptionsChanged(ctx: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) = Widgets.quran(ctx) // resized: 2x1 drops previous and next, taller adds the lists
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == TAB) Widgets.setQuranTab(ctx, intent.getIntExtra("tab", 0).coerceIn(0, 1)) else super.onReceive(ctx, intent)
+    }
+    companion object { const val TAB = "app.iqamahub.QURAN_TAB" }
     override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
 }
 
@@ -124,7 +128,11 @@ object Widgets {
         fun press(code: Int, button: String) = PendingIntent.getService(ctx, code, CarService.widgetButton(ctx, button), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         for (id in ids) {
             val st = style(ctx, id)
-            val wide = wm.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) >= 200
+            val opts = wm.getAppWidgetOptions(id)
+            val wide = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) >= 200
+            val h = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 50)
+            val list = h >= 110 && wide // taller than one row: the first favourites or playlists; taller still: the switch between them
+            val tabs = h >= 170 && wide
             wm.updateAppWidget(id, RemoteViews(ctx.packageName, st.quran).also { v ->
                 paint(ctx, v, st, opacity(ctx, id))
                 v.setTextViewText(R.id.q_title, last?.optString("title")?.ifEmpty { null } ?: ctx.getString(R.string.quran_empty))
@@ -132,6 +140,26 @@ object Widgets {
                 v.setTextViewText(R.id.q_sub, if (last == null) "" else "$sub · ${ctx.getString(if (playing) R.string.quran_playing else R.string.quran_paused)}")
                 v.setViewVisibility(R.id.q_sub, if (last == null) View.GONE else View.VISIBLE)
                 v.setOnClickPendingIntent(R.id.q_open, open)
+                v.setTextViewTextSize(R.id.q_title, android.util.TypedValue.COMPLEX_UNIT_SP, if (tabs) 22f else 17f)
+                v.setViewVisibility(R.id.q_tabs, if (tabs) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.q_list, if (list) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.q_empty, if (list) View.VISIBLE else View.GONE)
+                if (list) {
+                    val t = if (tabs) looks(ctx).getInt("qtab", 0) else 0
+                    for ((btn, code, which) in listOf(Triple(R.id.q_tab_f, 35, 0), Triple(R.id.q_tab_p, 36, 1))) {
+                        v.setOnClickPendingIntent(btn, PendingIntent.getBroadcast(ctx, code, Intent(ctx, QuranWidget::class.java).setAction(QuranWidget.TAB).putExtra("tab", which),
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+                        v.setInt(btn, "setBackgroundResource", if (t == which) R.drawable.widget_pill else 0)
+                        v.setTextColor(btn, if (t == which) 0xFFFFFFFF.toInt() else ctx.getColor(st.ink))
+                    }
+                    v.setRemoteAdapter(R.id.q_list, Intent(ctx, QuranListService::class.java).putExtra(QuranListService.STYLE, st.ordinal).putExtra(QuranListService.TAB, t)
+                        .setData(Uri.parse("iqamahub://qlist/$id/${st.ordinal}/$t")))
+                    v.setEmptyView(R.id.q_list, R.id.q_empty)
+                    v.setTextViewText(R.id.q_empty, ctx.getString(if (CarService.widgetRows(ctx, t == 1) == null) R.string.quran_list_missing else if (t == 1) R.string.quran_no_lists else R.string.quran_no_fav))
+                    // a row plays: each row adds its own id to this template, which must therefore be changeable
+                    v.setPendingIntentTemplate(R.id.q_list, PendingIntent.getService(ctx, 34, CarService.widgetButton(ctx, "play"),
+                        PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)))
+                }
                 val canPlay = last != null || loaded
                 v.setViewVisibility(R.id.q_toggle, if (canPlay) View.VISIBLE else View.GONE)
                 v.setImageViewResource(R.id.q_toggle, if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play)
@@ -143,7 +171,10 @@ object Widgets {
                 }
             })
         }
+        wm.notifyAppWidgetViewDataChanged(ids, R.id.q_list)
     }
+
+    fun setQuranTab(ctx: Context, tab: Int) { looks(ctx).edit().putInt("qtab", tab).apply(); quran(ctx) }
 
     fun update(ctx: Context) {
         val wm = AppWidgetManager.getInstance(ctx)
