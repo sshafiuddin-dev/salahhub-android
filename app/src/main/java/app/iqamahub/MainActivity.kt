@@ -180,7 +180,17 @@ class MainActivity : Activity() {
         }
 
         // restoreState gives null when the saved page can't be brought back (the app was killed in the background): load the home page, or the screen stays blank
-        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(UrlPolicy.HOME)
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(UrlPolicy.HOME + (tabIn(intent)?.let { "#$it" } ?: ""))
+    }
+
+    /** A widget opens the app on one of its tabs (Quran, Adhkar). Only these names, never a link from outside. */
+    private fun tabIn(i: Intent?): String? = i?.getStringExtra(TAB)?.takeIf { it in TABS }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val tab = tabIn(intent) ?: return
+        if (UrlPolicy.isAppOrigin(web.url)) web.evaluateJavascript("location.hash='$tab'", null)
     }
 
     private fun buildOfflineView(): LinearLayout {
@@ -594,5 +604,5 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private companion object { const val AUTO = "com.google.android.projection.gearhead"; const val REQ_LOCATION = 1; const val REQ_NOTIFY = 2; const val REQ_PICK = 3; const val REQ_SAVE = 4; const val REQ_NEARBY = 5 }
+    companion object { const val TAB = "tab"; private val TABS = setOf("quran", "adhkar"); private const val AUTO = "com.google.android.projection.gearhead"; const val REQ_LOCATION = 1; const val REQ_NOTIFY = 2; const val REQ_PICK = 3; const val REQ_SAVE = 4; const val REQ_NEARBY = 5 }
 }

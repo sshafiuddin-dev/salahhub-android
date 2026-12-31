@@ -15,6 +15,7 @@ import android.widget.RemoteViews
 import app.iqamahub.MainActivity
 import app.iqamahub.R
 import app.iqamahub.alarms.Alarms
+import app.iqamahub.car.CarService
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.concurrent.thread
@@ -50,20 +51,27 @@ class RamadanWidget : AppWidgetProvider() {
     override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
 }
 
+/** Quran player widget: the last recitation with previous, play/pause and next, which drive the app's one player (CarService). Redrawn when that changes. */
+class QuranWidget : AppWidgetProvider() {
+    override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) = Widgets.quran(ctx)
+    override fun onAppWidgetOptionsChanged(ctx: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) = Widgets.quran(ctx) // resized: 2x1 drops previous and next
+    override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
+}
+
 /** A widget's look, picked on the setup screen (WidgetSetup): its layouts and the colours for the next prayer's row. */
-enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val ink: Int, val accent: Int, val rowOn: Int, val bg: Int = 0, val fills: Int = 0) {
-    PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_card, R.layout.widget_ramadan,
+enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val quran: Int, val ink: Int, val accent: Int, val rowOn: Int, val bg: Int = 0, val fills: Int = 0) {
+    PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_card, R.layout.widget_ramadan, R.layout.widget_quran,
         R.color.ink, R.color.accent, R.drawable.widget_row_on, R.drawable.widget_bg, R.array.widget_fill_paper),
-    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.layout.widget_info_white, R.layout.widget_card_white, R.layout.widget_ramadan_white,
+    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.layout.widget_info_white, R.layout.widget_card_white, R.layout.widget_ramadan_white, R.layout.widget_quran_white,
         R.color.w_white_ink, R.color.w_white_accent, R.drawable.widget_row_on_white),
-    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_card_dark, R.layout.widget_ramadan_dark,
+    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_card_dark, R.layout.widget_ramadan_dark, R.layout.widget_quran_dark,
         R.color.w_dark_ink, R.color.w_dark_accent, R.drawable.widget_row_on_dark),
     // last, because a widget keeps its look by number
-    ROUNDED(R.layout.widget_next_rounded, R.layout.widget_day_rounded, R.layout.widget_info_rounded, R.layout.widget_card_rounded, R.layout.widget_ramadan_rounded,
+    ROUNDED(R.layout.widget_next_rounded, R.layout.widget_day_rounded, R.layout.widget_info_rounded, R.layout.widget_card_rounded, R.layout.widget_ramadan_rounded, R.layout.widget_quran_rounded,
         R.color.ink, R.color.r_green, R.drawable.widget_row_on_rounded, R.drawable.widget_bg_rounded, R.array.widget_fill_rounded),
-    LIQUID(R.layout.widget_next_liquid, R.layout.widget_day_liquid, R.layout.widget_info_liquid, R.layout.widget_card_liquid, R.layout.widget_ramadan_liquid,
+    LIQUID(R.layout.widget_next_liquid, R.layout.widget_day_liquid, R.layout.widget_info_liquid, R.layout.widget_card_liquid, R.layout.widget_ramadan_liquid, R.layout.widget_quran_liquid,
         R.color.lg_ink, R.color.lg_accent, R.drawable.widget_row_on_liquid, R.drawable.widget_bg_liquid, R.array.widget_fill_liquid),
-    LIQUID_DARK(R.layout.widget_next_liquid_dark, R.layout.widget_day_liquid_dark, R.layout.widget_info_liquid_dark, R.layout.widget_card_liquid_dark, R.layout.widget_ramadan_liquid_dark,
+    LIQUID_DARK(R.layout.widget_next_liquid_dark, R.layout.widget_day_liquid_dark, R.layout.widget_info_liquid_dark, R.layout.widget_card_liquid_dark, R.layout.widget_ramadan_liquid_dark, R.layout.widget_quran_liquid_dark,
         R.color.lgd_ink, R.color.lgd_accent, R.drawable.widget_row_on_liquid_dark, R.drawable.widget_bg_liquid_dark, R.array.widget_fill_liquid_dark),
 }
 
@@ -104,12 +112,46 @@ object Widgets {
         v.setInt(R.id.widget, "setBackgroundResource", fill)
     }
 
+    /** The Quran widgets: the surah and reciter, and the buttons that fit. Previous and next only while a recitation is loaded and the widget is wide enough. */
+    fun quran(ctx: Context) {
+        val wm = AppWidgetManager.getInstance(ctx)
+        val ids = wm.getAppWidgetIds(ComponentName(ctx, QuranWidget::class.java))
+        if (ids.isEmpty()) return
+        val last = CarService.lastPlace(ctx)
+        val playing = CarService.playing
+        val loaded = CarService.loaded
+        val open = PendingIntent.getActivity(ctx, 3, Intent(ctx, MainActivity::class.java).putExtra(MainActivity.TAB, "quran"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        fun press(code: Int, button: String) = PendingIntent.getService(ctx, code, CarService.widgetButton(ctx, button), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        for (id in ids) {
+            val st = style(ctx, id)
+            val wide = wm.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) >= 200
+            wm.updateAppWidget(id, RemoteViews(ctx.packageName, st.quran).also { v ->
+                paint(ctx, v, st, opacity(ctx, id))
+                v.setTextViewText(R.id.q_title, last?.optString("title")?.ifEmpty { null } ?: ctx.getString(R.string.quran_empty))
+                val sub = last?.optString("sub").orEmpty()
+                v.setTextViewText(R.id.q_sub, if (last == null) "" else "$sub · ${ctx.getString(if (playing) R.string.quran_playing else R.string.quran_paused)}")
+                v.setViewVisibility(R.id.q_sub, if (last == null) View.GONE else View.VISIBLE)
+                v.setOnClickPendingIntent(R.id.q_open, open)
+                val canPlay = last != null || loaded
+                v.setViewVisibility(R.id.q_toggle, if (canPlay) View.VISIBLE else View.GONE)
+                v.setImageViewResource(R.id.q_toggle, if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play)
+                v.setContentDescription(R.id.q_toggle, ctx.getString(if (playing) R.string.pause else R.string.play))
+                v.setOnClickPendingIntent(R.id.q_toggle, press(31, "toggle"))
+                for ((btn, code, name) in listOf(Triple(R.id.q_prev, 32, "prev"), Triple(R.id.q_next, 33, "next"))) {
+                    v.setViewVisibility(btn, if (loaded && wide) View.VISIBLE else View.GONE)
+                    v.setOnClickPendingIntent(btn, press(code, name))
+                }
+            })
+        }
+    }
+
     fun update(ctx: Context) {
         val wm = AppWidgetManager.getInstance(ctx)
         val small = wm.getAppWidgetIds(ComponentName(ctx, NextWidget::class.java))
         val wide = wm.getAppWidgetIds(ComponentName(ctx, DayWidget::class.java))
         val info = wm.getAppWidgetIds(ComponentName(ctx, InfoWidget::class.java))
         val rm = wm.getAppWidgetIds(ComponentName(ctx, RamadanWidget::class.java))
+        quran(ctx)
         if (small.isEmpty() && wide.isEmpty() && info.isEmpty() && rm.isEmpty()) return
         val now = System.currentTimeMillis()
         val plan = Alarms.plan(ctx)

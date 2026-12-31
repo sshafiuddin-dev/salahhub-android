@@ -152,6 +152,13 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ramadan" />
         </receiver>
 
+        <receiver android:name=".widget.QuranWidget" android:exported="false" android:label="@string/widget_quran">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quran" />
+        </receiver>
+
         <!-- Fills InfoWidget's list of cards; only the launcher, through the system, may bind it -->
         <service
             android:name=".widget.CardsService"
