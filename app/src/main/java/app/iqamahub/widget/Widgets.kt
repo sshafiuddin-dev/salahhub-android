@@ -90,12 +90,23 @@ object Widgets {
     // Each widget's look, kept where it can be read before the phone is first unlocked (as the alerts are, see Alarms)
     private fun looks(ctx: Context) = ctx.createDeviceProtectedStorageContext().getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
-    fun style(ctx: Context, id: Int): Style = Style.entries.getOrNull(looks(ctx).getInt("style$id", 0)) ?: Style.PAPER
+    // A widget with no setup screen (they are listed on the Razr's outer screen only without one) has no look of its own: it follows the shared one
+    fun style(ctx: Context, id: Int): Style = Style.entries.getOrNull(looks(ctx).getInt("style$id", looks(ctx).getInt("shared", 0))) ?: Style.PAPER
+
+    /** The shared look, picked in the app (WidgetSetup with SHARED): Next prayer, Quran player and Adhkar counter all follow it, those already placed too. */
+    fun setShared(ctx: Context, style: Style, pct: Int) {
+        val wm = AppWidgetManager.getInstance(ctx)
+        val e = looks(ctx).edit().putInt("shared", style.ordinal).putInt("bgshared", pct)
+        for (c in listOf(NextWidget::class.java, QuranWidget::class.java, AdhkarWidget::class.java))
+            for (i in wm.getAppWidgetIds(ComponentName(ctx, c))) e.remove("style$i").remove("bg$i")
+        e.apply()
+        update(ctx)
+    }
 
     fun setStyle(ctx: Context, id: Int, style: Style) = looks(ctx).edit().putInt("style$id", style.ordinal).apply()
 
     // How solid the background is, 0 to 100 in tens; -1 leaves the look as designed
-    fun opacity(ctx: Context, id: Int): Int = looks(ctx).getInt("bg$id", -1)
+    fun opacity(ctx: Context, id: Int): Int = looks(ctx).getInt("bg$id", looks(ctx).getInt("bgshared", -1))
 
     fun setOpacity(ctx: Context, id: Int, pct: Int) = looks(ctx).edit().putInt("bg$id", pct).apply()
 

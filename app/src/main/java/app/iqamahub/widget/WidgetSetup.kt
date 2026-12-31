@@ -28,11 +28,14 @@ import app.iqamahub.alarms.Alarms
  * See-through with white or dark text (the two older text-only looks). Leaving without a choice keeps a new widget off the home screen.
  */
 class WidgetSetup : Activity() {
+    companion object { const val SHARED = "shared" } // from the app's Settings: the look the widgets without a setup screen share, not one widget's
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         val id = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID) ?: AppWidgetManager.INVALID_APPWIDGET_ID
         setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return finish()
+        val shared = intent?.getBooleanExtra(SHARED, false) == true
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID && !shared) return finish()
         setTitle(R.string.widget_choose)
         val dp = resources.displayMetrics.density
         val pad = (16 * dp).toInt()
@@ -46,10 +49,12 @@ class WidgetSetup : Activity() {
         val previews = mutableListOf<Pair<Style, View>>()
         fun look(style: Style) = RemoteViews(packageName, (seeThrough ?: style).next).also { Widgets.paint(this, it, seeThrough ?: style, pct); Widgets.head(this, it, next, now, open) }
         fun choose(style: Style) {
-            Widgets.setStyle(this, id, seeThrough ?: style)
-            Widgets.setOpacity(this, id, pct)
-            Widgets.update(this)
-            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+            if (shared) Widgets.setShared(this, seeThrough ?: style, pct) else {
+                Widgets.setStyle(this, id, seeThrough ?: style)
+                Widgets.setOpacity(this, id, pct)
+                Widgets.update(this)
+                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+            }
             finish()
         }
         // a preview is to look at: a tap on it chooses the look here, not open the app

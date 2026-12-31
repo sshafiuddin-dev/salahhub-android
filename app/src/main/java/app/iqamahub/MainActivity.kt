@@ -470,6 +470,15 @@ class MainActivity : Activity() {
         fun appInfo(): String = org.json.JSONObject().put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
             .put("test", packageName.endsWith(".debug")).put("carOff", true).put("wake", true).put("player", true).put("files", true).toString()
 
+        /** Settings: the look that Next prayer, Quran player and Adhkar counter share (they have no setup screen of their own). */
+        @JavascriptInterface
+        fun openWidgetLook() {
+            runOnUiThread {
+                if (!UrlPolicy.isAppOrigin(web.url)) return@runOnUiThread
+                startActivity(Intent(this@MainActivity, app.iqamahub.widget.WidgetSetup::class.java).putExtra(app.iqamahub.widget.WidgetSetup.SHARED, true))
+            }
+        }
+
         /** Where the car last stopped (track ids, place, position and time), for the Quran tab's Carry on card; "" if never. */
         @JavascriptInterface
         fun carLast(): String = CarService.ownLast(this@MainActivity)?.toString() ?: ""
