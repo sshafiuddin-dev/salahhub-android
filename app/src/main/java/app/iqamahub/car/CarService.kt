@@ -110,6 +110,13 @@ class CarService : MediaBrowserServiceCompat() {
             ctx.startForegroundService(ownIntent(ctx, PHONE))
         }
 
+        /** A player is loaded (playing or paused), so previous and next mean something. */
+        val loaded get() = running?.player != null
+
+        /** The Quran widget's buttons: prev, next, toggle. */
+        fun widgetButton(ctx: Context, button: String) = ownIntent(ctx, WIDGET).putExtra("button", button)
+        private const val WIDGET = "app.iqamahub.WIDGET_BUTTON"
+
         val playing get() = running?.player?.let { runCatching { it.isPlaying }.getOrDefault(false) } == true
 
         /** The last recitation, the newer of the car's and the phone player's; null if never played. */
@@ -315,6 +322,20 @@ class CarService : MediaBrowserServiceCompat() {
         if (intent?.action == PHONE) {
             if (player == null) adhanNote("Quran") else foreground() // at once, as for the adhan below
             fromPage?.let { o -> fromPage = null; main.post { command(o) } }
+            return START_NOT_STICKY
+        }
+        if (intent?.action == WIDGET) { // a tap on the Quran widget is the person's own: no "Carry on?" question as for a speaker's Play
+            val b = intent.getStringExtra("button")
+            main.post {
+                val t = session.controller.transportControls
+                when {
+                    b == "toggle" && player?.isPlaying == true -> t.pause()
+                    b == "toggle" -> { carry = false; if (player != null) resume() else if (last() != null) resumeLast() }
+                    player == null -> {}
+                    b == "next" -> t.skipToNext()
+                    b == "prev" -> t.skipToPrevious()
+                }
+            }
             return START_NOT_STICKY
         }
         if (intent?.action == BUTTON) {
@@ -599,7 +620,10 @@ class CarService : MediaBrowserServiceCompat() {
             .put("dur", if (ready) runCatching { p!!.duration }.getOrDefault(0) else 0)
             .put("rate", speed().toDouble()).put("repeat", repeat).put("when", System.currentTimeMillis()).toString()
         Page.player(lastReport)
+        val shown = "$s ${queue.getOrNull(at)?.id}"
+        if (shown != widgetShown) { widgetShown = shown; app.iqamahub.widget.Widgets.quran(this) } // the Quran widget follows the player
     }
+    private var widgetShown = ""
 
     private fun cancelRetry() { again?.let { main.removeCallbacks(it) }; again = null }
 
