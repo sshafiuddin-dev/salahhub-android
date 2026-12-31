@@ -53,6 +53,11 @@
     <string name="pause">Pause</string>
     <string name="next">Next</string>
     <string name="previous">Previous</string>
+    <string name="quran_favourites">Favourites</string>
+    <string name="quran_playlists">Playlists</string>
+    <string name="quran_no_fav">Heart a recitation in the Quran tab to see it here</string>
+    <string name="quran_no_lists">No playlists yet. Make one in the Quran tab</string>
+    <string name="quran_list_missing">Open the Quran tab once so its list can load</string>
     <string name="widget_adhkar">Adhkar counter</string>
     <string name="adhkar_empty">Open the app for today\'s adhkar</string>
     <string name="adhkar_tap">Tap to count</string>

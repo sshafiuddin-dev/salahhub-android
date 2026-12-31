@@ -172,6 +172,12 @@
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
 
+        <!-- Fills the Quran widget's list of favourites or playlists -->
+        <service
+            android:name=".widget.QuranListService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <!-- Fills InfoWidget's list of cards; only the launcher, through the system, may bind it -->
         <service
             android:name=".widget.CardsService"

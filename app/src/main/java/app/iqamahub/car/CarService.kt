@@ -113,6 +113,27 @@ class CarService : MediaBrowserServiceCompat() {
         /** A player is loaded (playing or paused), so previous and next mean something. */
         val loaded get() = running?.player != null
 
+        /**
+         * The Quran widget's lists: favourite recitations, or playlists (each as its first recitation, which plays the rest after it). Only what plays on a tap;
+         * null while the Quran list has never been loaded on this phone (it is kept from the first time the player or the car used it).
+         */
+        fun widgetRows(ctx: Context, playlists: Boolean): List<Node>? {
+            val c = cachedCatalog(ctx) ?: return null
+            val lib = CarQuran.library(prefs(ctx).getString("quran", null))
+            return if (!playlists) CarQuran.children(c, lib, "fav").filter { it.playable }
+            else CarQuran.children(c, lib, "lists").mapNotNull { n -> CarQuran.children(c, lib, n.id).firstOrNull { it.playable }?.let { Node(it.id, n.title, n.sub, true) } }
+        }
+
+        private var cached: Pair<Long, Catalog>? = null
+        private fun cachedCatalog(ctx: Context): Catalog? {
+            val fs = listOf("suwar", "reciters", "riwayat").map { File(ctx.filesDir, "mp3quran-$it.json") }
+            if (fs.any { !it.exists() }) return null
+            val stamp = fs.sumOf { it.lastModified() }
+            cached?.takeIf { it.first == stamp }?.let { return it.second }
+            return try { CarQuran.catalog(fs[0].readText(), fs[1].readText(), fs[2].readText()).also { cached = stamp to it } } catch (e: Exception) { null }
+        }
+        private val PLAYABLE = Regex("^(fav/t:\\d+:\\d{1,3}|list:[^/]{1,80}/(t:\\d+:\\d{1,3}|s:\\d{1,3}))$")
+
         /** The Quran widget's buttons: prev, next, toggle. */
         fun widgetButton(ctx: Context, button: String) = ownIntent(ctx, WIDGET).putExtra("button", button)
         private const val WIDGET = "app.iqamahub.WIDGET_BUTTON"
@@ -160,6 +181,7 @@ class CarService : MediaBrowserServiceCompat() {
         /** The page's Quran library (quran.js toApp): favourites, playlists and riwayah, kept for the car. */
         fun saveLibrary(ctx: Context, json: String) = prefs(ctx).let { p ->
             p.edit().putString("quran", CarQuran.withFavs(json, p.getString("favOps", null))).apply() // a car heart the page has not seen yet stays
+            app.iqamahub.widget.Widgets.quran(ctx) // the widget's lists follow
         }
 
         /** Where the car last stopped (keep), for the phone's Carry on card; null if it never played. */
@@ -331,6 +353,7 @@ class CarService : MediaBrowserServiceCompat() {
                 when {
                     b == "toggle" && player?.isPlaying == true -> t.pause()
                     b == "toggle" -> { carry = false; if (player != null) resume() else if (last() != null) resumeLast() }
+                    b == "play" -> intent.getStringExtra("id")?.takeIf { PLAYABLE.matches(it) }?.let { play(it) } // a row of the widget's list
                     player == null -> {}
                     b == "next" -> t.skipToNext()
                     b == "prev" -> t.skipToPrevious()
