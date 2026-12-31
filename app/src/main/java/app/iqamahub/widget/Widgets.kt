@@ -63,19 +63,19 @@ class QuranWidget : AppWidgetProvider() {
 }
 
 /** A widget's look, picked on the setup screen (WidgetSetup): its layouts and the colours for the next prayer's row. */
-enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val quran: Int, val ink: Int, val accent: Int, val rowOn: Int, val bg: Int = 0, val fills: Int = 0) {
-    PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_card, R.layout.widget_ramadan, R.layout.widget_quran,
+enum class Style(val next: Int, val day: Int, val info: Int, val card: Int, val ramadan: Int, val quran: Int, val adhkar: Int, val ink: Int, val accent: Int, val rowOn: Int, val bg: Int = 0, val fills: Int = 0) {
+    PAPER(R.layout.widget_next, R.layout.widget_day, R.layout.widget_info, R.layout.widget_card, R.layout.widget_ramadan, R.layout.widget_quran, R.layout.widget_adhkar,
         R.color.ink, R.color.accent, R.drawable.widget_row_on, R.drawable.widget_bg, R.array.widget_fill_paper),
-    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.layout.widget_info_white, R.layout.widget_card_white, R.layout.widget_ramadan_white, R.layout.widget_quran_white,
+    WHITE(R.layout.widget_next_white, R.layout.widget_day_white, R.layout.widget_info_white, R.layout.widget_card_white, R.layout.widget_ramadan_white, R.layout.widget_quran_white, R.layout.widget_adhkar_white,
         R.color.w_white_ink, R.color.w_white_accent, R.drawable.widget_row_on_white),
-    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_card_dark, R.layout.widget_ramadan_dark, R.layout.widget_quran_dark,
+    DARK(R.layout.widget_next_dark, R.layout.widget_day_dark, R.layout.widget_info_dark, R.layout.widget_card_dark, R.layout.widget_ramadan_dark, R.layout.widget_quran_dark, R.layout.widget_adhkar_dark,
         R.color.w_dark_ink, R.color.w_dark_accent, R.drawable.widget_row_on_dark),
     // last, because a widget keeps its look by number
-    ROUNDED(R.layout.widget_next_rounded, R.layout.widget_day_rounded, R.layout.widget_info_rounded, R.layout.widget_card_rounded, R.layout.widget_ramadan_rounded, R.layout.widget_quran_rounded,
+    ROUNDED(R.layout.widget_next_rounded, R.layout.widget_day_rounded, R.layout.widget_info_rounded, R.layout.widget_card_rounded, R.layout.widget_ramadan_rounded, R.layout.widget_quran_rounded, R.layout.widget_adhkar_rounded,
         R.color.ink, R.color.r_green, R.drawable.widget_row_on_rounded, R.drawable.widget_bg_rounded, R.array.widget_fill_rounded),
-    LIQUID(R.layout.widget_next_liquid, R.layout.widget_day_liquid, R.layout.widget_info_liquid, R.layout.widget_card_liquid, R.layout.widget_ramadan_liquid, R.layout.widget_quran_liquid,
+    LIQUID(R.layout.widget_next_liquid, R.layout.widget_day_liquid, R.layout.widget_info_liquid, R.layout.widget_card_liquid, R.layout.widget_ramadan_liquid, R.layout.widget_quran_liquid, R.layout.widget_adhkar_liquid,
         R.color.lg_ink, R.color.lg_accent, R.drawable.widget_row_on_liquid, R.drawable.widget_bg_liquid, R.array.widget_fill_liquid),
-    LIQUID_DARK(R.layout.widget_next_liquid_dark, R.layout.widget_day_liquid_dark, R.layout.widget_info_liquid_dark, R.layout.widget_card_liquid_dark, R.layout.widget_ramadan_liquid_dark, R.layout.widget_quran_liquid_dark,
+    LIQUID_DARK(R.layout.widget_next_liquid_dark, R.layout.widget_day_liquid_dark, R.layout.widget_info_liquid_dark, R.layout.widget_card_liquid_dark, R.layout.widget_ramadan_liquid_dark, R.layout.widget_quran_liquid_dark, R.layout.widget_adhkar_liquid_dark,
         R.color.lgd_ink, R.color.lgd_accent, R.drawable.widget_row_on_liquid_dark, R.drawable.widget_bg_liquid_dark, R.array.widget_fill_liquid_dark),
 }
 
@@ -94,7 +94,8 @@ object Widgets {
     // Each widget's look, kept where it can be read before the phone is first unlocked (as the alerts are, see Alarms)
     private fun looks(ctx: Context) = ctx.createDeviceProtectedStorageContext().getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
-    fun style(ctx: Context, id: Int): Style = Style.entries.getOrNull(looks(ctx).getInt("style$id", 0)) ?: Style.PAPER
+    // A widget with no setup screen (they are listed on the Razr's outer screen only without one) has no look of its own: it follows the shared one
+    fun style(ctx: Context, id: Int): Style = Style.entries.getOrNull(looks(ctx).getInt("style$id", looks(ctx).getInt("shared", 0))) ?: Style.PAPER
 
     fun setStyle(ctx: Context, id: Int, style: Style) = looks(ctx).edit().putInt("style$id", style.ordinal).apply()
 
@@ -176,6 +177,53 @@ object Widgets {
 
     fun setQuranTab(ctx: Context, tab: Int) { looks(ctx).edit().putInt("qtab", tab).apply(); quran(ctx) }
 
+    /** Adhkar counter widget: the page's set for this moment, the dhikr the widget is on, its count, and the buttons (AdhkarWidget handles the taps). */
+    fun adhkar(ctx: Context) {
+        val wm = AppWidgetManager.getInstance(ctx)
+        val ids = wm.getAppWidgetIds(ComponentName(ctx, AdhkarWidget::class.java))
+        if (ids.isEmpty()) return
+        val plan = Alarms.plan(ctx)
+        val now = System.currentTimeMillis()
+        val ak = AdhkarPlan.now(plan, now)
+        val pos = ak?.let { Counts.position(ctx, it) } ?: 0
+        val x = ak?.items?.get(pos)
+        val n = maxOf(1, x?.n ?: 1)
+        val c = if (ak == null || x == null) 0 else minOf(Counts.of(ctx, ak.day, x.k), n)
+        val open = PendingIntent.getActivity(ctx, 4, Intent(ctx, MainActivity::class.java).putExtra(MainActivity.TAB, "adhkar"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        fun press(code: Int, what: String) = PendingIntent.getBroadcast(ctx, code, Intent(ctx, AdhkarWidget::class.java).setAction(AdhkarWidget.TAP).putExtra(AdhkarWidget.DO, what),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        for (id in ids) {
+            val st = style(ctx, id)
+            wm.updateAppWidget(id, RemoteViews(ctx.packageName, st.adhkar).also { v ->
+                paint(ctx, v, st, opacity(ctx, id))
+                v.setOnClickPendingIntent(R.id.widget, open)
+                v.setTextViewText(R.id.ak_title, ak?.title ?: ctx.getString(R.string.widget_adhkar))
+                v.setTextViewText(R.id.ak_pos, if (ak == null || x == null) "" else
+                    "${pos + 1} of ${ak.items.size} · " + (if (x.n > 1) ctx.getString(R.string.adhkar_times, x.n) else ctx.getString(R.string.adhkar_once)))
+                v.setViewVisibility(R.id.ak_bar, if (ak == null) View.GONE else View.VISIBLE)
+                v.setViewVisibility(R.id.empty, if (ak == null) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.list, if (ak == null) View.GONE else View.VISIBLE)
+                if (ak == null) return@also
+                v.setRemoteAdapter(R.id.list, Intent(ctx, AdhkarService::class.java).putExtra(AdhkarService.STYLE, st.ordinal).setData(Uri.parse("iqamahub://adhkar/$id/${st.ordinal}")))
+                // the card opens the Adhkar tab: a list item's click goes through a template, which the system wants changeable
+                v.setPendingIntentTemplate(R.id.list, PendingIntent.getActivity(ctx, 5, Intent(ctx, MainActivity::class.java).putExtra(MainActivity.TAB, "adhkar"),
+                    PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)))
+                val done = c >= n
+                v.setTextViewText(R.id.ak_count, when {
+                    done -> ctx.getString(R.string.adhkar_done)
+                    x!!.n <= 1 -> ctx.getString(R.string.adhkar_tap)
+                    else -> ctx.getString(R.string.adhkar_count, c, n, n - c)
+                })
+                v.setFloat(R.id.ak_count, "setAlpha", if (done) 0.55f else 1f)
+                v.setOnClickPendingIntent(R.id.ak_count, press(41, "count"))
+                v.setOnClickPendingIntent(R.id.ak_prev, press(42, "prev"))
+                v.setOnClickPendingIntent(R.id.ak_next, press(43, "next"))
+            })
+        }
+        wm.notifyAppWidgetViewDataChanged(ids, R.id.list)
+        AdhkarPlan.edge(plan, now)?.let { refreshAt(ctx, it, 2, AdhkarWidget::class.java) } // the set can change at the next prayer or sunrise
+    }
+
     fun update(ctx: Context) {
         val wm = AppWidgetManager.getInstance(ctx)
         val small = wm.getAppWidgetIds(ComponentName(ctx, NextWidget::class.java))
@@ -183,6 +231,7 @@ object Widgets {
         val info = wm.getAppWidgetIds(ComponentName(ctx, InfoWidget::class.java))
         val rm = wm.getAppWidgetIds(ComponentName(ctx, RamadanWidget::class.java))
         quran(ctx)
+        adhkar(ctx)
         if (small.isEmpty() && wide.isEmpty() && info.isEmpty() && rm.isEmpty()) return
         val now = System.currentTimeMillis()
         val plan = Alarms.plan(ctx)
@@ -259,9 +308,9 @@ object Widgets {
         v.setTextViewText(R.id.at, if (next.iqama) r.i else r.a)
     }
 
-    private fun refreshAt(ctx: Context, at: Long) {
+    private fun refreshAt(ctx: Context, at: Long, code: Int = 1, to: Class<*> = NextWidget::class.java) {
         val am = ctx.getSystemService(AlarmManager::class.java)
-        val pi = PendingIntent.getBroadcast(ctx, 1, Intent(ctx, NextWidget::class.java).setAction(REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pi = PendingIntent.getBroadcast(ctx, code, Intent(ctx, to).setAction(REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         // not a wake-up alarm: while the phone sleeps nobody sees the widget, and it comes when the phone next wakes
         try { am.setExact(AlarmManager.RTC, at + 500, pi) } catch (e: SecurityException) { am.set(AlarmManager.RTC, at + 500, pi) }
     }
