@@ -110,6 +110,9 @@ class CarService : MediaBrowserServiceCompat() {
             ctx.startForegroundService(ownIntent(ctx, PHONE))
         }
 
+        /** The recitation loaded now, as its title and its second line, for the widget (null with no player). */
+        val nowPlaying: Pair<String, String>? get() = running?.takeIf { it.player != null }?.let { r -> r.queue.getOrNull(r.at)?.let { it.title to it.sub } }
+
         /** A player is loaded (playing or paused), so previous and next mean something. */
         val loaded get() = running?.player != null
 
@@ -117,12 +120,30 @@ class CarService : MediaBrowserServiceCompat() {
          * The Quran widget's lists: favourite recitations, or playlists (each as its first recitation, which plays the rest after it). Only what plays on a tap;
          * null while the Quran list has never been loaded on this phone (it is kept from the first time the player or the car used it).
          */
-        fun widgetRows(ctx: Context, playlists: Boolean): List<Node>? {
+        fun widgetRows(ctx: Context, tab: Int): List<Node>? {
             val c = cachedCatalog(ctx) ?: return null
             val lib = CarQuran.library(prefs(ctx).getString("quran", null))
-            return if (!playlists) CarQuran.children(c, lib, "fav").filter { it.playable }
-            else CarQuran.children(c, lib, "lists").mapNotNull { n -> CarQuran.children(c, lib, n.id).firstOrNull { it.playable }?.let { Node(it.id, n.title, n.sub, true) } }
+            return when (tab) {
+                0 -> CarQuran.children(c, lib, "fav").filter { it.playable }
+                1 -> { // favourite reciters: the surah on now (or last played) in their voice; if they have no recitation of it, their first surah (the widget cannot open the app from a tap)
+                    val cur = currentTrackId(ctx)?.split(':')?.mapNotNull { it.toIntOrNull() }
+                    val surah = cur?.getOrNull(1)
+                    val rw = cur?.getOrNull(0)?.let { c.moshaf[it]?.rewaya }
+                    lib.favR.mapNotNull { id -> c.reciters.firstOrNull { it.id == id } }.mapNotNull { r ->
+                        val all = r.moshaf.mapNotNull { c.moshaf[it] }
+                        val m = all.filter { surah != null && surah in it.surahs }.let { h -> h.firstOrNull { it.rewaya == rw } ?: h.firstOrNull() }
+                        val (mo, s) = if (m != null) m to surah!! else all.filter { it.surahs.isNotEmpty() }.let { h -> (h.firstOrNull { it.rewaya == rw } ?: h.firstOrNull()) }?.let { it to it.surahs.min() } ?: return@mapNotNull null
+                        Node("m:${mo.id}/t:${mo.id}:$s", r.name, "$s. ${c.surahs[s] ?: ""}", true)
+                    }
+                }
+                else -> CarQuran.children(c, lib, "lists").mapNotNull { n -> CarQuran.children(c, lib, n.id).firstOrNull { it.playable }?.let { Node(it.id, n.title, n.sub, true) } }
+            }
         }
+
+        /** The recitation loaded now, or else the last one played ("moshaf:surah"). */
+        private fun currentTrackId(ctx: Context): String? =
+            running?.takeIf { it.player != null }?.let { r -> r.queue.getOrNull(r.at)?.id }
+                ?: lastPlace(ctx)?.let { l -> l.optJSONArray("ids")?.optString(l.optInt("at"))?.takeIf { CarQuran.TRACK.matches(it) } }
 
         private var cached: Pair<Long, Catalog>? = null
         private fun cachedCatalog(ctx: Context): Catalog? {
@@ -132,7 +153,7 @@ class CarService : MediaBrowserServiceCompat() {
             cached?.takeIf { it.first == stamp }?.let { return it.second }
             return try { CarQuran.catalog(fs[0].readText(), fs[1].readText(), fs[2].readText()).also { cached = stamp to it } } catch (e: Exception) { null }
         }
-        private val PLAYABLE = Regex("^(fav/t:\\d+:\\d{1,3}|list:[^/]{1,80}/(t:\\d+:\\d{1,3}|s:\\d{1,3}))$")
+        private val PLAYABLE = Regex("^(fav/t:\\d+:\\d{1,3}|m:\\d+/t:\\d+:\\d{1,3}|list:[^/]{1,80}/(t:\\d+:\\d{1,3}|s:\\d{1,3}))$")
 
         /** The Quran widget's buttons: prev, next, toggle. */
         fun widgetButton(ctx: Context, button: String) = ownIntent(ctx, WIDGET).putExtra("button", button)
@@ -348,13 +369,17 @@ class CarService : MediaBrowserServiceCompat() {
         }
         if (intent?.action == WIDGET) { // a tap on the Quran widget is the person's own: no "Carry on?" question as for a speaker's Play
             val b = intent.getStringExtra("button")
+            // started as a foreground service (the widget's buttons are): show the media notification at once, as the phone's Quran tab does, so the system's players
+            // (the shade, the lock screen, a phone's outer screen) show what plays. It is replaced by the recitation's own when that starts.
+            if (!foregroundShown) try { if (player == null) adhanNote("Quran") else foreground() } catch (e: Exception) {}
+            main.postDelayed({ if (player == null && duaPlayer == null && adhanText == null && foregroundShown) stopAll() }, 20_000) // nothing started: take the placeholder away
             main.post {
                 val t = session.controller.transportControls
                 when {
                     b == "toggle" && player?.isPlaying == true -> t.pause()
                     b == "toggle" -> { carry = false; if (player != null) resume() else if (last() != null) resumeLast() }
                     b == "play" -> intent.getStringExtra("id")?.takeIf { PLAYABLE.matches(it) }?.let { play(it) } // a row of the widget's list
-                    player == null -> {}
+                    player == null -> if (last() != null && (b == "next" || b == "prev")) { carry = false; resumeLast(if (b == "next") 1 else -1) } // no player yet: start from the next or previous
                     b == "next" -> t.skipToNext()
                     b == "prev" -> t.skipToPrevious()
                 }
@@ -586,6 +611,11 @@ class CarService : MediaBrowserServiceCompat() {
                 val (q, i) = CarQuran.surahQueue(c, library(), id.removePrefix("q:").toIntOrNull() ?: return@thread, null)
                 main.post { if (q.isNotEmpty()) begin(q, i) }
             }
+            id.startsWith("m:") -> thread { // a favourite reciter's row in the widget: that surah in their voice, one recitation
+                val c = catalog() ?: run { main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { play(id) } }; return@thread }
+                val t = CarQuran.track(c, id.substringAfterLast("t:")) ?: return@thread
+                main.post { begin(listOf(t), 0) }
+            }
             id.startsWith(ROW) -> { stopPlayer(); today()?.rows?.getOrNull(id.removePrefix(ROW).toIntOrNull() ?: -1)?.let { speak(it.name, CarText.row(it)) } }
             else -> thread {
                 val c = catalog()
@@ -813,15 +843,16 @@ class CarService : MediaBrowserServiceCompat() {
     }
 
     /** Play: the last list again, from the surah and place it stopped. */
-    private fun resumeLast() {
+    /** Carries on from the last place; [step] 1 or -1 starts at the next or previous recitation of its queue instead (the widget's buttons with no player yet). */
+    private fun resumeLast(step: Int = 0) {
         val l = last() ?: return play(NEXT)
         val ids = l.optJSONArray("ids") ?: return play(NEXT)
-        val cur = ids.optString(l.optInt("at"))
+        val cur = ids.optString(Math.floorMod(l.optInt("at") + step, maxOf(1, ids.length())))
         thread {
             val c = catalog()
             if (c == null) { main.post { error("No connection. The Quran list couldn't load. Check the phone's connection.") { resumeLast() } }; return@thread }
             val q = (0 until ids.length()).mapNotNull { CarQuran.track(c, ids.optString(it)) }
-            main.post { carry = false; if (q.isNotEmpty()) { queue = q; go(q.indexOfFirst { it.id == cur }.coerceAtLeast(0), l.optLong("pos")) } }
+            main.post { carry = false; if (q.isNotEmpty()) { queue = q; go(q.indexOfFirst { it.id == cur }.coerceAtLeast(0), if (step == 0) l.optLong("pos") else 0) } }
         }
     }
 

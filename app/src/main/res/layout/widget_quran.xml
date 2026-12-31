@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Quran player widget: 4x1 is the surah and reciter you last played (or are playing) with previous, play/pause, next; taller adds your favourites or playlists as a list (and, taller still, the switch between them). Drawn by Widgets.quran. Parts that do not apply are hidden -->
+<!-- Quran player widget: 4x1 is the surah and reciter you last played (or are playing) with previous, play/pause, next; taller adds your favourite surahs, reciters or playlists as a list (and, taller still, the switch between them). Drawn by Widgets.quran. Parts that do not apply are hidden -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget"
     android:layout_width="match_parent"
@@ -80,6 +80,27 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/q_big"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="8dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageButton android:id="@+id/q_prev_l" android:layout_width="56dp" android:layout_height="56dp" android:layout_marginEnd="14dp"
+            android:background="@drawable/widget_round" android:contentDescription="@string/previous" android:padding="16dp"
+            android:src="@drawable/ic_w_prev" android:tint="@color/ink" />
+        <ImageButton android:id="@+id/q_toggle_l" android:layout_width="68dp" android:layout_height="68dp"
+            android:background="@drawable/widget_round" android:contentDescription="@string/play" android:padding="18dp"
+            android:src="@drawable/ic_w_play" android:tint="@color/accent" />
+        <ImageButton android:id="@+id/q_next_l" android:layout_width="56dp" android:layout_height="56dp" android:layout_marginStart="14dp"
+            android:background="@drawable/widget_round" android:contentDescription="@string/next" android:padding="16dp"
+            android:src="@drawable/ic_w_next" android:tint="@color/ink" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/q_tabs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -88,11 +109,14 @@
         android:visibility="gone">
 
         <TextView android:id="@+id/q_tab_f" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1"
-            android:layout_marginEnd="4dp" android:backgroundTint="@color/accent" android:gravity="center"
-            android:text="@string/quran_favourites" android:textColor="@color/ink" android:textSize="13sp" android:textStyle="bold" />
+            android:layout_marginStart="1dp" android:layout_marginEnd="1dp" android:backgroundTint="@color/accent" android:gravity="center"
+            android:maxLines="1" android:text="@string/quran_favourites" android:textColor="@color/ink" android:textSize="11sp" android:textStyle="bold" />
+        <TextView android:id="@+id/q_tab_r" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1"
+            android:layout_marginStart="1dp" android:layout_marginEnd="1dp" android:backgroundTint="@color/accent" android:gravity="center"
+            android:maxLines="1" android:text="@string/quran_reciters" android:textColor="@color/ink" android:textSize="11sp" android:textStyle="bold" />
         <TextView android:id="@+id/q_tab_p" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1"
-            android:layout_marginStart="4dp" android:backgroundTint="@color/accent" android:gravity="center"
-            android:text="@string/quran_playlists" android:textColor="@color/ink" android:textSize="13sp" android:textStyle="bold" />
+            android:layout_marginStart="1dp" android:layout_marginEnd="1dp" android:backgroundTint="@color/accent" android:gravity="center"
+            android:maxLines="1" android:text="@string/quran_playlists" android:textColor="@color/ink" android:textSize="11sp" android:textStyle="bold" />
     </LinearLayout>
 
     <ListView

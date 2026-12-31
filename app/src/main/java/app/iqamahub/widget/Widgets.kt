@@ -56,7 +56,7 @@ class QuranWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) = Widgets.quran(ctx)
     override fun onAppWidgetOptionsChanged(ctx: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) = Widgets.quran(ctx) // resized: 2x1 drops previous and next, taller adds the lists
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == TAB) Widgets.setQuranTab(ctx, intent.getIntExtra("tab", 0).coerceIn(0, 1)) else super.onReceive(ctx, intent)
+        if (intent.action == TAB) Widgets.setQuranTab(ctx, intent.getIntExtra("tab", 0).coerceIn(0, 2)) else super.onReceive(ctx, intent)
     }
     companion object { const val TAB = "app.iqamahub.QURAN_TAB" }
     override fun onDeleted(ctx: Context, ids: IntArray) = Widgets.forget(ctx, ids)
@@ -147,39 +147,53 @@ object Widgets {
             val tabs = h >= 170 && wide
             wm.updateAppWidget(id, RemoteViews(ctx.packageName, st.quran).also { v ->
                 paint(ctx, v, st, opacity(ctx, id))
-                v.setTextViewText(R.id.q_title, last?.optString("title")?.ifEmpty { null } ?: ctx.getString(R.string.quran_empty))
-                val sub = last?.optString("sub").orEmpty()
-                v.setTextViewText(R.id.q_sub, if (last == null) "" else "$sub · ${ctx.getString(if (playing) R.string.quran_playing else R.string.quran_paused)}")
-                v.setViewVisibility(R.id.q_sub, if (last == null) View.GONE else View.VISIBLE)
+                // what is loaded now, not the place kept every ten seconds (which lags a new recitation); the state first, so a long line never cuts it off
+                val now = CarService.nowPlaying
+                val shown = now != null || last != null
+                v.setTextViewText(R.id.q_title, now?.first ?: last?.optString("title")?.ifEmpty { null } ?: ctx.getString(R.string.quran_empty))
+                val sub = now?.second ?: last?.optString("sub").orEmpty()
+                v.setTextViewText(R.id.q_sub, if (!shown) "" else "${ctx.getString(if (playing) R.string.quran_playing else R.string.quran_paused)} · $sub")
+                v.setViewVisibility(R.id.q_sub, if (shown) View.VISIBLE else View.GONE)
                 v.setOnClickPendingIntent(R.id.q_open, open)
-                v.setTextViewTextSize(R.id.q_title, android.util.TypedValue.COMPLEX_UNIT_SP, if (tabs) 22f else 17f)
+                v.setTextViewTextSize(R.id.q_title, android.util.TypedValue.COMPLEX_UNIT_SP, if (tabs) 26f else 17f)
                 v.setViewVisibility(R.id.q_tabs, if (tabs) View.VISIBLE else View.GONE)
                 v.setViewVisibility(R.id.q_list, if (list) View.VISIBLE else View.GONE)
                 v.setViewVisibility(R.id.q_empty, if (list) View.VISIBLE else View.GONE)
                 if (list) {
+                    val accent = ctx.getColor(st.accent) // the chosen switch is filled with it: dark text on a light accent, white on a dark one
+                    val onAccent = if (android.graphics.Color.luminance(accent) > 0.5f) 0xFF0B1F2A.toInt() else 0xFFFFFFFF.toInt()
                     val t = if (tabs) looks(ctx).getInt("qtab", 0) else 0
-                    for ((btn, code, which) in listOf(Triple(R.id.q_tab_f, 35, 0), Triple(R.id.q_tab_p, 36, 1))) {
+                    for ((btn, code, which) in listOf(Triple(R.id.q_tab_f, 35, 0), Triple(R.id.q_tab_r, 37, 1), Triple(R.id.q_tab_p, 36, 2))) {
                         v.setOnClickPendingIntent(btn, PendingIntent.getBroadcast(ctx, code, Intent(ctx, QuranWidget::class.java).setAction(QuranWidget.TAB).putExtra("tab", which),
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                         v.setInt(btn, "setBackgroundResource", if (t == which) R.drawable.widget_pill else 0)
-                        v.setTextColor(btn, if (t == which) 0xFFFFFFFF.toInt() else ctx.getColor(st.ink))
+                        v.setTextColor(btn, if (t == which) onAccent else ctx.getColor(st.ink))
                     }
                     v.setRemoteAdapter(R.id.q_list, Intent(ctx, QuranListService::class.java).putExtra(QuranListService.STYLE, st.ordinal).putExtra(QuranListService.TAB, t)
                         .setData(Uri.parse("iqamahub://qlist/$id/${st.ordinal}/$t")))
                     v.setEmptyView(R.id.q_list, R.id.q_empty)
-                    v.setTextViewText(R.id.q_empty, ctx.getString(if (CarService.widgetRows(ctx, t == 1) == null) R.string.quran_list_missing else if (t == 1) R.string.quran_no_lists else R.string.quran_no_fav))
+                    v.setTextViewText(R.id.q_empty, ctx.getString(if (CarService.widgetRows(ctx, t) == null) R.string.quran_list_missing else if (t == 2) R.string.quran_no_lists else if (t == 1) R.string.quran_no_reciters else R.string.quran_no_fav))
                     // a row plays: each row adds its own id to this template, which must therefore be changeable
                     v.setPendingIntentTemplate(R.id.q_list, PendingIntent.getService(ctx, 34, CarService.widgetButton(ctx, "play"),
                         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)))
                 }
                 val canPlay = last != null || loaded
-                v.setViewVisibility(R.id.q_toggle, if (canPlay) View.VISIBLE else View.GONE)
-                v.setImageViewResource(R.id.q_toggle, if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play)
-                v.setContentDescription(R.id.q_toggle, ctx.getString(if (playing) R.string.pause else R.string.play))
-                v.setOnClickPendingIntent(R.id.q_toggle, press(31, "toggle"))
-                for ((btn, code, name) in listOf(Triple(R.id.q_prev, 32, "prev"), Triple(R.id.q_next, 33, "next"))) {
-                    v.setViewVisibility(btn, if (loaded && wide) View.VISIBLE else View.GONE)
-                    v.setOnClickPendingIntent(btn, press(code, name))
+                // tall: three large round buttons under the title, as on the outer screen's own player; otherwise the small ones beside it
+                val icon = if (playing) R.drawable.ic_w_pause else R.drawable.ic_w_play
+                val say = ctx.getString(if (playing) R.string.pause else R.string.play)
+                for ((btn, big) in listOf(R.id.q_toggle to false, R.id.q_toggle_l to true)) {
+                    v.setViewVisibility(btn, if (canPlay && big == tabs) View.VISIBLE else View.GONE)
+                    v.setImageViewResource(btn, icon)
+                    v.setContentDescription(btn, say)
+                    v.setOnClickPendingIntent(btn, press(31, "toggle"))
+                }
+                v.setViewVisibility(R.id.q_big, if (canPlay && tabs) View.VISIBLE else View.GONE)
+                // previous and next also start from the last place when no player is loaded yet (CarService)
+                for ((btns, code, name) in listOf(Triple(listOf(R.id.q_prev, R.id.q_prev_l), 32, "prev"), Triple(listOf(R.id.q_next, R.id.q_next_l), 33, "next"))) {
+                    for ((i, btn) in btns.withIndex()) {
+                        v.setViewVisibility(btn, if (canPlay && wide && (i == 1) == tabs) View.VISIBLE else View.GONE)
+                        v.setOnClickPendingIntent(btn, press(code, name))
+                    }
                 }
             })
         }
